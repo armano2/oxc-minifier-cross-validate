@@ -1,6 +1,6 @@
 # swc / whitespace — Output longer after whitespace removal
 
-Fixtures: 4
+Fixtures: 5
 
 [← swc](README.md) · [← all families](../README.md)
 
@@ -109,6 +109,51 @@ if (typeof /./ !== 'function') {
 +typeof /./ != 'function' && (_.isFunction = function(obj) {
 +	return typeof obj == 'function';
  });
+
+```
+
+## `swc/projects/underscore/3`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+
+```js
+_.max = function(obj, iterator, context) {
+	if (!iterator && _.isArray(obj) && obj[0] === +obj[0] && obj.length < 65535) {
+		return Math.max.apply(Math, obj);
+	}
+	if (!iterator && _.isEmpty(obj)) return -Infinity;
+	var result = {
+		computed: -Infinity,
+		value: -Infinity
+	};
+	each(obj, function(value, index, list) {
+		var computed = iterator ? iterator.call(context, value, index, list) : value;
+		computed > result.computed && (result = {
+			value,
+			computed
+		});
+	});
+	return result.value;
+};
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,9 +1,9 @@
+ _.max = function(obj, iterator, context) {
+ 	if (!iterator && _.isArray(obj) && obj[0] === +obj[0] && obj.length < 65535) return Math.max.apply(Math, obj);
+-	if (!iterator && _.isEmpty(obj)) return -1 / 0;
++	if (!iterator && _.isEmpty(obj)) return -1e400;
+ 	var result = {
+-		computed: -1 / 0,
+-		value: -1 / 0
++		computed: -1e400,
++		value: -1e400
+ 	};
+ 	return each(obj, function(value, index, list) {
+ 		var computed = iterator ? iterator.call(context, value, index, list) : value;
 
 ```
 

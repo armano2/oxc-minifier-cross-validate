@@ -1,6 +1,6 @@
 # terser / differs — Output differs at equal length
 
-Fixtures: 103
+Fixtures: 104
 
 [← terser](README.md) · [← all families](../README.md)
 
@@ -1274,6 +1274,35 @@ export { LET, CONST, VAR };
 
 ```
 
+## `terser/expression/pow_with_number_constants`
+
+
+```js
+var a = 5 ** NaN;
+var b = 42 ** +0;
+var c = 42 ** -0;
+var d = NaN ** 1;
+var e = 2 ** Infinity;
+var f = 2 ** -Infinity;
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,6 +1,6 @@
+-var a = 0 / 0;
++var a = NaN;
+ var b = 1;
+ var c = 1;
+-var d = 0 / 0;
+-var e = 1 / 0;
++var d = NaN;
++var e = 1e400;
+ var f = 0;
+
+```
+
 ## `terser/functions/hoist_funs`
 
 
@@ -1861,6 +1890,28 @@ function* range(start = 0, end = null, step = 1) {
  		end = start;
  		start = 0;
  	}
+
+```
+
+## `terser/issue_1105/Infinity_not_in_with_scope`
+
+- tags: `remove unused`
+
+```js
+var o = { Infinity: 'oInfinity' };
+var vInfinity = 'Infinity';
+vInfinity = Infinity;
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,3 +1,3 @@
+ var o = { Infinity: 'oInfinity' };
+ var vInfinity = 'Infinity';
+-vInfinity = 1 / 0;
++vInfinity = 1e400;
 
 ```
 
@@ -2811,54 +2862,6 @@ new (-1)(-2);
  new (-1)();
  new (-1)();
  new (-1)(-2);
-
-```
-
-## `terser/numbers/unary_binary_parenthesis`
-
-
-```js
-var v = [
-	0,
-	1,
-	NaN,
-	Infinity,
-	null,
-	undefined,
-	true,
-	false,
-	'',
-	'foo',
-	/foo/
-];
-v.forEach(function(x) {
-	v.forEach(function(y) {
-		console.log(+(x * y), +(x / y), +(x % y), -(x * y), -(x / y), -(x % y));
-	});
-});
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,12 +1,12 @@
- var v = [
- 	0,
- 	1,
--	0 / 0,
--	1 / 0,
-+	NaN,
-+	Infinity,
- 	null,
- 	void 0,
--	true,
--	false,
-+	!0,
-+	!1,
- 	'',
- 	'foo',
- 	/foo/
 
 ```
 

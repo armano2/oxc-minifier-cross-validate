@@ -1,6 +1,6 @@
 # uglify / differs — Output differs at equal length
 
-Fixtures: 235
+Fixtures: 236
 
 [← uglify](README.md) · [← all families](../README.md)
 
@@ -2327,6 +2327,37 @@ console.log(a.prototype.q);
 
 ```
 
+## `uglify/evaluate/Infinity_NaN_undefined_LHS`
+
+
+```js
+function f() {
+	Infinity = Infinity;
+	++Infinity;
+	Infinity--;
+	NaN *= NaN;
+	++NaN;
+	NaN--;
+	undefined |= undefined;
+	++undefined;
+	undefined--;
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,5 @@
+ function f() {
+-	Infinity = 1 / 0;
++	Infinity = 1e400;
+ 	++Infinity;
+ 	Infinity--;
+ 	NaN *= NaN;
+
+```
+
 ## `uglify/evaluate/issue_2535_3`
 
 
@@ -3247,6 +3278,30 @@ L: do {
 
 ```
 
+## `uglify/issue-1105/Infinity_not_in_with_scope`
+
+- tags: `remove unused`
+
+```js
+var o = { Infinity: 'FAIL' };
+var vInfinity = 'Infinity';
+vInfinity = Infinity;
+console.log(vInfinity);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,4 +1,4 @@
+ var o = { Infinity: 'FAIL' };
+ var vInfinity = 'Infinity';
+-vInfinity = 1 / 0;
++vInfinity = 1e400;
+ console.log(vInfinity);
+
+```
+
 ## `uglify/issue-1202/mangle_keep_fnames_false`
 
 - tags: `keep function names`
@@ -3600,44 +3655,6 @@ function a(b) {
 -	}
 +	if (foo) for (var i = 0, e = b.qoo();; i++);
  }
-
-```
-
-## `uglify/issue-597/beautify_off_1`
-
-
-```js
-var NaN;
-console.log(null, undefined, Infinity, NaN, Infinity * undefined, Infinity.toString(), NaN.toString(), (Infinity * undefined).toString());
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,2 +1,2 @@
- var NaN;
--console.log(null, void 0, 1 / 0, NaN, 0 / 0, (1 / 0).toString(), NaN.toString(), (0 / 0).toString());
-+console.log(null, void 0, Infinity, NaN, Infinity * void 0, 'Infinity', NaN.toString(), 'NaN');
-
-```
-
-## `uglify/issue-597/beautify_on_1`
-
-
-```js
-var NaN;
-console.log(null, undefined, Infinity, NaN, Infinity * undefined, Infinity.toString(), NaN.toString(), (Infinity * undefined).toString());
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,2 +1,2 @@
- var NaN;
--console.log(null, void 0, 1 / 0, NaN, 0 / 0, (1 / 0).toString(), NaN.toString(), (0 / 0).toString());
-+console.log(null, void 0, Infinity, NaN, Infinity * void 0, 'Infinity', NaN.toString(), 'NaN');
 
 ```
 
@@ -5006,6 +5023,23 @@ console.log('' + +(0 === console));
 @@ -1 +1 @@
 -console.log('' + +(0 === console));
 +console.log('' + +(console === 0));
+
+```
+
+## `uglify/numbers/literal_infinity`
+
+
+```js
+console.log(1e400, -1e400);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1 +1 @@
+-console.log(1 / 0, -(1 / 0));
++console.log(1e400, -1e400);
 
 ```
 

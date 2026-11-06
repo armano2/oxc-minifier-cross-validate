@@ -1,6 +1,6 @@
 # swc / differs — Output differs at equal length
 
-Fixtures: 54
+Fixtures: 55
 
 [← swc](README.md) · [← all families](../README.md)
 
@@ -866,6 +866,52 @@ export function resolveVariantFromProps(props, definition, custom, visualElement
  	}
  	return definition;
  }
+
+```
+
+## `swc/issues/non-finite-conditional-arithmetic`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `2 iterations`
+
+```js
+function classify(value) {
+	if (Number.isNaN(value)) {
+		return 'NaN';
+	}
+	if (Object.is(value, -0)) {
+		return '-0';
+	}
+	return String(value);
+}
+function test(flag) {
+	console.log([
+		flag ? Infinity : 0,
+		flag ? 0 : Infinity,
+		flag ? 1 : -0,
+		flag ? -0 : 1
+	].map(classify).join(','));
+}
+globalThis.trueValue = true;
+globalThis.falseValue = false;
+test(globalThis.trueValue);
+test(globalThis.falseValue);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -3,8 +3,8 @@
+ }
+ function test(flag) {
+ 	console.log([
+-		flag ? 1 / 0 : 0,
+-		flag ? 0 : 1 / 0,
++		flag ? 1e400 : 0,
++		flag ? 0 : 1e400,
+ 		flag ? 1 : -0,
+ 		flag ? -0 : 1
+ 	].map(classify).join(','));
 
 ```
 

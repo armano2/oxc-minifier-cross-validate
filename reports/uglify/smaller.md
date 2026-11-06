@@ -1,6 +1,6 @@
 # uglify / smaller — Output shorter than expected (possible over-optimization / bug)
 
-Fixtures: 1107
+Fixtures: 1111
 
 [← uglify](README.md) · [← all families](../README.md)
 
@@ -1492,6 +1492,28 @@ f();
 +	if (console) return void console.log('PASS');
  }
  f();
+
+```
+
+## `uglify/issue-597/issue_1724`
+
+- size: oxc 42 vs reference 43 (no whitespaces: -1, formatted: -5)
+
+```js
+var a = 0;
+++a % Infinity | Infinity ? a++ : 0;
+console.log(a);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,3 +1,3 @@
+ var a = 0;
+-++a % (1 / 0) | 1 / 0 ? a++ : 0;
++++a % 1e400 | 1e400 && a++;
+ console.log(a);
 
 ```
 
@@ -14561,34 +14583,6 @@ console.log(c);
 
 ```
 
-## `uglify/issue-1770/mangle_props`
-
-- size: oxc 234 vs reference 238 (no whitespaces: -4, formatted: -10)
-
-```js
-var obj = {
-	undefined: 1,
-	NaN: 2,
-	Infinity: 3,
-	'-Infinity': 4,
-	null: 5
-};
-console.log(obj[void 0], obj[undefined], obj['undefined'], obj[0 / 0], obj[NaN], obj['NaN'], obj[1 / 0], obj[Infinity], obj['Infinity'], obj[-1 / 0], obj[-Infinity], obj['-Infinity'], obj[null], obj['null']);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -5,4 +5,4 @@
- 	'-Infinity': 4,
- 	null: 5
- };
--console.log(obj[void 0], obj[void 0], obj['undefined'], obj[0 / 0], obj[NaN], obj['NaN'], obj[1 / 0], obj[1 / 0], obj['Infinity'], obj[-1 / 0], obj[-(1 / 0)], obj['-Infinity'], obj[null], obj['null']);
-+console.log(obj[void 0], obj[void 0], obj.undefined, obj[NaN], obj[NaN], obj.NaN, obj[1 / 0], obj[Infinity], obj.Infinity, obj[-1 / 0], obj[-Infinity], obj['-Infinity'], obj[null], obj.null);
-
-```
-
 ## `uglify/issue-5614/retain_instance_write`
 
 - tags: `join vars`, `remove unused`, `pure getters`
@@ -17171,6 +17165,33 @@ L: {
 
 ```
 
+## `uglify/issue-1105/Infinity_in_with_scope`
+
+- tags: `remove unused`
+- size: oxc 93 vs reference 98 (no whitespaces: -5, formatted: -3)
+
+```js
+var o = { Infinity: 'PASS' };
+var vInfinity = 'Infinity';
+with(o) {
+	vInfinity = Infinity;
+}
+console.log(vInfinity);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,4 +1,4 @@
+ var o = { Infinity: 'PASS' };
+ var vInfinity = 'Infinity';
+-with(o) vInfinity = Infinity;
++with(o) vInfinity = 1e400;
+ console.log(vInfinity);
+
+```
+
 ## `uglify/issue-640/negate_iife_3`
 
 - tags: `sequences`
@@ -19131,60 +19152,6 @@ f();
 
 ```
 
-## `uglify/issue-1105/assorted_Infinity_NaN_undefined_in_with_scope_keep_infinity`
-
-- tags: `join vars`, `remove unused`
-- size: oxc 221 vs reference 227 (no whitespaces: -6, formatted: -16)
-
-```js
-var f = console.log;
-var o = {
-	undefined: 3,
-	NaN: 4,
-	Infinity: 5
-};
-if (o) {
-	f(undefined, void 0);
-	f(NaN, 0 / 0);
-	f(Infinity, 1 / 0);
-	f(-Infinity, -(1 / 0));
-	f(2 + 7 + undefined, 2 + 7 + void 0);
-}
-with(o) {
-	f(undefined, void 0);
-	f(NaN, 0 / 0);
-	f(Infinity, 1 / 0);
-	f(-Infinity, -(1 / 0));
-	f(2 + 7 + undefined, 2 + 7 + void 0);
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -7,13 +7,13 @@
- 	f(void 0, void 0);
- 	f(NaN, NaN);
- 	f(Infinity, 1 / 0);
--	f(-Infinity, -1 / 0);
-+	f(-Infinity, -Infinity);
- 	f(NaN, NaN);
- }
- with(o) {
--	f(undefined, void 0);
--	f(NaN, 0 / 0);
-+	f(void 0, void 0);
-+	f(NaN, NaN);
- 	f(Infinity, 1 / 0);
--	f(-Infinity, -1 / 0);
--	f(9 + undefined, 9 + void 0);
-+	f(-Infinity, -Infinity);
-+	f(NaN, NaN);
- }
-
-```
-
 ## `uglify/let/issue_4305_2`
 
 - tags: `join vars`, `remove unused`
@@ -20575,6 +20542,41 @@ f();
 +	})();
  }
  f();
+
+```
+
+## `uglify/join_vars/join_object_assignments_Infinity`
+
+- tags: `join vars`
+- size: oxc 94 vs reference 101 (no whitespaces: -7, formatted: -4)
+
+```js
+var o = {};
+o[Infinity] = 1;
+o[1 / 0] = 2;
+o[-Infinity] = 3;
+o[-1 / 0] = 4;
+console.log(o[Infinity], o[1 / 0], o[-Infinity], o[-1 / 0]);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,7 +1,6 @@
+-var o = {
+-	Infinity: 1,
+-	Infinity: 2,
+-	'-Infinity': 3,
+-	'-Infinity': 4
+-};
+-console.log(o[1 / 0], o[1 / 0], o[-1 / 0], o[-1 / 0]);
++var o = {};
++o[1e400] = 1;
++o[1 / 0] = 2;
++o[-1e400] = 3;
++o[-1 / 0] = 4;
++console.log(o[1e400], o[1 / 0], o[-1e400], o[-1 / 0]);
 
 ```
 
@@ -24277,6 +24279,46 @@ console.log(function() {
 
 ```
 
+## `uglify/issue-597/beautify_off_1`
+
+- size: oxc 84 vs reference 94 (no whitespaces: -10, formatted: -12)
+
+```js
+var NaN;
+console.log(null, undefined, Infinity, NaN, Infinity * undefined, Infinity.toString(), NaN.toString(), (Infinity * undefined).toString());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,2 +1,2 @@
+ var NaN;
+-console.log(null, void 0, 1 / 0, NaN, 0 / 0, (1 / 0).toString(), NaN.toString(), (0 / 0).toString());
++console.log(null, void 0, 1e400, NaN, 1e400 * void 0, 'Infinity', NaN.toString(), 'NaN');
+
+```
+
+## `uglify/issue-597/beautify_on_1`
+
+- size: oxc 84 vs reference 94 (no whitespaces: -10, formatted: -12)
+
+```js
+var NaN;
+console.log(null, undefined, Infinity, NaN, Infinity * undefined, Infinity.toString(), NaN.toString(), (Infinity * undefined).toString());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,2 +1,2 @@
+ var NaN;
+-console.log(null, void 0, 1 / 0, NaN, 0 / 0, (1 / 0).toString(), NaN.toString(), (0 / 0).toString());
++console.log(null, void 0, 1e400, NaN, 1e400 * void 0, 'Infinity', NaN.toString(), 'NaN');
+
+```
+
 ## `uglify/join_vars/issue_3789_1`
 
 - tags: `join vars`
@@ -25822,6 +25864,34 @@ console.log((a = parseInt('100')) != a);
 
 ```
 
+## `uglify/issue-1770/mangle_props`
+
+- size: oxc 226 vs reference 238 (no whitespaces: -12, formatted: -16)
+
+```js
+var obj = {
+	undefined: 1,
+	NaN: 2,
+	Infinity: 3,
+	'-Infinity': 4,
+	null: 5
+};
+console.log(obj[void 0], obj[undefined], obj['undefined'], obj[0 / 0], obj[NaN], obj['NaN'], obj[1 / 0], obj[Infinity], obj['Infinity'], obj[-1 / 0], obj[-Infinity], obj['-Infinity'], obj[null], obj['null']);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -5,4 +5,4 @@
+ 	'-Infinity': 4,
+ 	null: 5
+ };
+-console.log(obj[void 0], obj[void 0], obj['undefined'], obj[0 / 0], obj[NaN], obj['NaN'], obj[1 / 0], obj[1 / 0], obj['Infinity'], obj[-1 / 0], obj[-(1 / 0)], obj['-Infinity'], obj[null], obj['null']);
++console.log(obj[void 0], obj[void 0], obj.undefined, obj[NaN], obj[NaN], obj.NaN, obj[1 / 0], obj[1e400], obj.Infinity, obj[-1 / 0], obj[-1e400], obj['-Infinity'], obj[null], obj.null);
+
+```
+
 ## `uglify/keep_fargs/issue_2203_2`
 
 - tags: `join vars`, `remove unused`
@@ -25861,41 +25931,6 @@ console.log({
 +		}());
  	}
  }.b());
-
-```
-
-## `uglify/let/do_continue`
-
-- size: oxc 65 vs reference 77 (no whitespaces: -12, formatted: -16)
-
-```js
-'use strict';
-try {
-	do {
-		{
-			let a = 0;
-			continue;
-		}
-	} while ([A]);
-} catch (e) {
-	console.log('PASS');
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -2,8 +2,7 @@
- try {
- 	do {
- 		let a = 0;
--		continue;
- 	} while ([A]);
--} catch (e) {
-+} catch {
- 	console.log('PASS');
- }
 
 ```
 
@@ -27011,41 +27046,6 @@ a && ++a;
 +		}());
  	} }).p;
  })();
-
-```
-
-## `uglify/const/do_continue`
-
-- size: oxc 52 vs reference 66 (no whitespaces: -14, formatted: -18)
-
-```js
-try {
-	do {
-		{
-			const a = 0;
-			continue;
-		}
-	} while ([A]);
-} catch (e) {
-	console.log('PASS');
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,8 +1,7 @@
- try {
- 	do {
--		const a = 0;
--		continue;
-+		let a = 0;
- 	} while ([A]);
--} catch (e) {
-+} catch {
- 	console.log('PASS');
- }
 
 ```
 
@@ -28696,6 +28696,63 @@ console.log(function() {
 -	}
  	return typeof a;
  }());
+
+```
+
+## `uglify/issue-1105/assorted_Infinity_NaN_undefined_in_with_scope`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 199 vs reference 217 (no whitespaces: -18, formatted: -28)
+
+```js
+var f = console.log;
+var o = {
+	undefined: 3,
+	NaN: 4,
+	Infinity: 5
+};
+if (o) {
+	f(undefined, void 0);
+	f(NaN, 0 / 0);
+	f(Infinity, 1 / 0);
+	f(-Infinity, -(1 / 0));
+	f(2 + 7 + undefined, 2 + 7 + void 0);
+}
+with(o) {
+	f(undefined, void 0);
+	f(NaN, 0 / 0);
+	f(Infinity, 1 / 0);
+	f(-Infinity, -(1 / 0));
+	f(2 + 7 + undefined, 2 + 7 + void 0);
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -6,14 +6,14 @@
+ if (o) {
+ 	f(void 0, void 0);
+ 	f(NaN, NaN);
+-	f(1 / 0, 1 / 0);
+-	f(-1 / 0, -1 / 0);
++	f(1e400, 1 / 0);
++	f(-1e400, -1e400);
+ 	f(NaN, NaN);
+ }
+ with(o) {
+-	f(undefined, void 0);
+-	f(NaN, 0 / 0);
+-	f(Infinity, 1 / 0);
+-	f(-Infinity, -1 / 0);
+-	f(9 + undefined, 9 + void 0);
++	f(void 0, void 0);
++	f(NaN, NaN);
++	f(1e400, 1 / 0);
++	f(-1e400, -1e400);
++	f(NaN, NaN);
+ }
 
 ```
 
@@ -31006,6 +31063,63 @@ console.log(f());
 -	return console.log('moo');
  }
  console.log(f());
+
+```
+
+## `uglify/issue-1105/assorted_Infinity_NaN_undefined_in_with_scope_keep_infinity`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 199 vs reference 227 (no whitespaces: -28, formatted: -34)
+
+```js
+var f = console.log;
+var o = {
+	undefined: 3,
+	NaN: 4,
+	Infinity: 5
+};
+if (o) {
+	f(undefined, void 0);
+	f(NaN, 0 / 0);
+	f(Infinity, 1 / 0);
+	f(-Infinity, -(1 / 0));
+	f(2 + 7 + undefined, 2 + 7 + void 0);
+}
+with(o) {
+	f(undefined, void 0);
+	f(NaN, 0 / 0);
+	f(Infinity, 1 / 0);
+	f(-Infinity, -(1 / 0));
+	f(2 + 7 + undefined, 2 + 7 + void 0);
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -6,14 +6,14 @@
+ if (o) {
+ 	f(void 0, void 0);
+ 	f(NaN, NaN);
+-	f(Infinity, 1 / 0);
+-	f(-Infinity, -1 / 0);
++	f(1e400, 1 / 0);
++	f(-1e400, -1e400);
+ 	f(NaN, NaN);
+ }
+ with(o) {
+-	f(undefined, void 0);
+-	f(NaN, 0 / 0);
+-	f(Infinity, 1 / 0);
+-	f(-Infinity, -1 / 0);
+-	f(9 + undefined, 9 + void 0);
++	f(void 0, void 0);
++	f(NaN, NaN);
++	f(1e400, 1 / 0);
++	f(-1e400, -1e400);
++	f(NaN, NaN);
+ }
 
 ```
 

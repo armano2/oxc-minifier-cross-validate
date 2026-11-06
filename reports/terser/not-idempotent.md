@@ -245,7 +245,7 @@ console.log(a);
  		throw 0;
  	} catch {
 -		a = 123456789 / 0;
-+		a = Infinity;
++		a = 1e400;
  	}
  	console.log(a);
  })();
@@ -402,7 +402,7 @@ console.log(obj[void 0], obj[undefined], obj['undefined'], obj[0 / 0], obj[NaN],
 +	t: 5
  };
 -console.log(obj[void 0], obj[void 0], obj['undefined'], obj[0 / 0], obj[NaN], obj['NaN'], obj[1 / 0], obj[1 / 0], obj['Infinity'], obj[-1 / 0], obj[-1 / 0], obj['-Infinity'], obj[null], obj['null']);
-+console.e(obj[void 0], obj[void 0], obj.undefined, obj[NaN], obj[NaN], obj.NaN, obj[1 / 0], obj[Infinity], obj.Infinity, obj[-1 / 0], obj[-Infinity], obj['-Infinity'], obj[null], obj.null);
++console.e(obj[void 0], obj[void 0], obj.undefined, obj[NaN], obj[NaN], obj.NaN, obj[1 / 0], obj[1e400], obj.Infinity, obj[-1 / 0], obj[-1e400], obj['-Infinity'], obj[null], obj.null);
 
 ```
 
@@ -419,8 +419,8 @@ console.log(obj[void 0], obj[undefined], obj['undefined'], obj[0 / 0], obj[NaN],
 -	t: 5
 +	o: 5
  };
--console.e(obj[void 0], obj[void 0], obj.undefined, obj[NaN], obj[NaN], obj.NaN, obj[1 / 0], obj[Infinity], obj.Infinity, obj[-1 / 0], obj[-Infinity], obj['-Infinity'], obj[null], obj.null);
-+console.r(obj[void 0], obj[void 0], obj.s, obj[NaN], obj[NaN], obj.NaN, obj[1 / 0], obj[Infinity], obj.Infinity, obj[-1 / 0], obj[-Infinity], obj['-Infinity'], obj[null], obj.a);
+-console.e(obj[void 0], obj[void 0], obj.undefined, obj[NaN], obj[NaN], obj.NaN, obj[1 / 0], obj[1e400], obj.Infinity, obj[-1 / 0], obj[-1e400], obj['-Infinity'], obj[null], obj.null);
++console.r(obj[void 0], obj[void 0], obj.s, obj[NaN], obj[NaN], obj.NaN, obj[1 / 0], obj[1e400], obj.Infinity, obj[-1 / 0], obj[-1e400], obj['-Infinity'], obj[null], obj.a);
 
 ```
 

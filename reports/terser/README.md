@@ -8,15 +8,15 @@ Fixtures run: 2134
 
 | smaller | not-idempotent | panic | larger | whitespace | differs | parse-error | config-error | pass | total |
 |---|---|---|---|---|---|---|---|---|---|
-| 426 | 28 | 0 | 960 | 9 | 103 | 9 | 0 | 599 | 2134 |
+| 430 | 28 | 0 | 957 | 8 | 104 | 9 | 0 | 598 | 2134 |
 
 ## Reports
 
 | kind | fixtures | file |
 |---|---:|---|
-| smaller | 426 | [smaller.md](smaller.md) |
+| smaller | 430 | [smaller.md](smaller.md) |
 | not-idempotent | 27 | [not-idempotent.md](not-idempotent.md) |
-| larger | 960 | [larger.md](larger.md) |
-| whitespace | 9 | [whitespace.md](whitespace.md) |
-| differs | 103 | [differs.md](differs.md) |
+| larger | 957 | [larger.md](larger.md) |
+| whitespace | 8 | [whitespace.md](whitespace.md) |
+| differs | 104 | [differs.md](differs.md) |
 | parse-error | 9 | [parse-error.md](parse-error.md) |

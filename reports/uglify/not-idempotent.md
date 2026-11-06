@@ -1,8 +1,56 @@
 # uglify / not-idempotent — Not idempotent (re-compressing changes the output)
 
-Fixtures: 4
+Fixtures: 6
 
 [← uglify](README.md) · [← all families](../README.md)
+
+## `uglify/const/do_continue`
+
+
+```js
+try {
+	do {
+		{
+			const a = 0;
+			continue;
+		}
+	} while ([A]);
+} catch (e) {
+	console.log('PASS');
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,8 +1,8 @@
+ try {
+ 	do {
+-		const a = 0;
++		let a = 0;
+ 		continue;
+ 	} while ([A]);
+-} catch (e) {
++} catch {
+ 	console.log('PASS');
+ }
+
+```
+
+```diff
+--- 1st-pass
++++ 2nd-pass
+@@ -1,7 +1,6 @@
+ try {
+ 	do {
+ 		let a = 0;
+-		continue;
+ 	} while ([A]);
+ } catch {
+ 	console.log('PASS');
+
+```
 
 ## `uglify/drop-unused/drop_duplicated_var_catch`
 
@@ -189,10 +237,56 @@ console.log(a);
  		throw 0;
  	} catch {
 -		a = 123456789 / 0;
-+		a = Infinity;
++		a = 1e400;
  	}
  	console.log(a);
  })();
+
+```
+
+## `uglify/let/do_continue`
+
+
+```js
+'use strict';
+try {
+	do {
+		{
+			let a = 0;
+			continue;
+		}
+	} while ([A]);
+} catch (e) {
+	console.log('PASS');
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -4,6 +4,6 @@
+ 		let a = 0;
+ 		continue;
+ 	} while ([A]);
+-} catch (e) {
++} catch {
+ 	console.log('PASS');
+ }
+
+```
+
+```diff
+--- 1st-pass
++++ 2nd-pass
+@@ -2,7 +2,6 @@
+ try {
+ 	do {
+ 		let a = 0;
+-		continue;
+ 	} while ([A]);
+ } catch {
+ 	console.log('PASS');
 
 ```
 

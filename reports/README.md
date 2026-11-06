@@ -7,10 +7,10 @@ Fixtures run: 6996
 | family | smaller | not-idempotent | panic | larger | whitespace | differs | parse-error | config-error | pass | total |
 |---|---|---|---|---|---|---|---|---|---|---|
 | pass-1 | 2 | 0 | 0 | 11 | 1 | 2 | 0 | 0 | 4 | 20 |
-| swc | 139 | 4 | 0 | 385 | 4 | 54 | 2 | 0 | 143 | 731 |
-| terser | 426 | 28 | 0 | 960 | 9 | 103 | 9 | 0 | 599 | 2134 |
-| uglify | 1107 | 4 | 1 | 1721 | 19 | 235 | 25 | 0 | 999 | 4111 |
-| **all** | 1674 | 36 | 1 | 3077 | 33 | 394 | 36 | 0 | 1745 | 6996 |
+| swc | 139 | 4 | 0 | 383 | 5 | 55 | 2 | 0 | 143 | 731 |
+| terser | 430 | 28 | 0 | 957 | 8 | 104 | 9 | 0 | 598 | 2134 |
+| uglify | 1111 | 6 | 1 | 1715 | 19 | 236 | 25 | 0 | 998 | 4111 |
+| **all** | 1682 | 38 | 1 | 3066 | 33 | 397 | 36 | 0 | 1743 | 6996 |
 
 ## Families
 
@@ -31,20 +31,20 @@ Fixtures run: 6996
 | pass-1 | differs | 2 | [pass-1/differs.md](pass-1/differs.md) |
 | swc | smaller | 139 | [swc/smaller.md](swc/smaller.md) |
 | swc | not-idempotent | 4 | [swc/not-idempotent.md](swc/not-idempotent.md) |
-| swc | larger | 385 | [swc/larger.md](swc/larger.md) |
-| swc | whitespace | 4 | [swc/whitespace.md](swc/whitespace.md) |
-| swc | differs | 54 | [swc/differs.md](swc/differs.md) |
+| swc | larger | 383 | [swc/larger.md](swc/larger.md) |
+| swc | whitespace | 5 | [swc/whitespace.md](swc/whitespace.md) |
+| swc | differs | 55 | [swc/differs.md](swc/differs.md) |
 | swc | parse-error | 2 | [swc/parse-error.md](swc/parse-error.md) |
-| terser | smaller | 426 | [terser/smaller.md](terser/smaller.md) |
+| terser | smaller | 430 | [terser/smaller.md](terser/smaller.md) |
 | terser | not-idempotent | 27 | [terser/not-idempotent.md](terser/not-idempotent.md) |
-| terser | larger | 960 | [terser/larger.md](terser/larger.md) |
-| terser | whitespace | 9 | [terser/whitespace.md](terser/whitespace.md) |
-| terser | differs | 103 | [terser/differs.md](terser/differs.md) |
+| terser | larger | 957 | [terser/larger.md](terser/larger.md) |
+| terser | whitespace | 8 | [terser/whitespace.md](terser/whitespace.md) |
+| terser | differs | 104 | [terser/differs.md](terser/differs.md) |
 | terser | parse-error | 9 | [terser/parse-error.md](terser/parse-error.md) |
-| uglify | smaller | 1107 | [uglify/smaller.md](uglify/smaller.md) |
-| uglify | not-idempotent | 4 | [uglify/not-idempotent.md](uglify/not-idempotent.md) |
+| uglify | smaller | 1111 | [uglify/smaller.md](uglify/smaller.md) |
+| uglify | not-idempotent | 6 | [uglify/not-idempotent.md](uglify/not-idempotent.md) |
 | uglify | panic | 1 | [uglify/panic.md](uglify/panic.md) |
-| uglify | larger | 1721 | [uglify/larger.md](uglify/larger.md) |
+| uglify | larger | 1715 | [uglify/larger.md](uglify/larger.md) |
 | uglify | whitespace | 19 | [uglify/whitespace.md](uglify/whitespace.md) |
-| uglify | differs | 235 | [uglify/differs.md](uglify/differs.md) |
+| uglify | differs | 236 | [uglify/differs.md](uglify/differs.md) |
 | uglify | parse-error | 25 | [uglify/parse-error.md](uglify/parse-error.md) |

@@ -1,6 +1,6 @@
 # terser / whitespace — Output longer after whitespace removal
 
-Fixtures: 9
+Fixtures: 8
 
 [← terser](README.md) · [← all families](../README.md)
 
@@ -151,27 +151,6 @@ export default function foo(one, two) {
 +	return e - t;
  }
 -;
-
-```
-
-## `terser/issue_597/issue_1724`
-
-
-```js
-var a = 0;
-++a % Infinity | Infinity ? a++ : 0;
-console.log(a);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,3 +1,3 @@
- var a = 0;
--++a % Infinity | 1 / 0 ? a++ : 0;
-+++a % Infinity | Infinity && a++;
- console.log(a);
 
 ```
 

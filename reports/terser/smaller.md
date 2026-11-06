@@ -1,6 +1,6 @@
 # terser / smaller — Output shorter than expected (possible over-optimization / bug)
 
-Fixtures: 426
+Fixtures: 430
 
 [← terser](README.md) · [← all families](../README.md)
 
@@ -450,6 +450,28 @@ f();
 
 ```
 
+## `terser/issue_597/issue_1724`
+
+- size: oxc 42 vs reference 43 (no whitespaces: -1, formatted: -3)
+
+```js
+var a = 0;
+++a % Infinity | Infinity ? a++ : 0;
+console.log(a);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,3 +1,3 @@
+ var a = 0;
+-++a % 1e400 | 1 / 0 ? a++ : 0;
++++a % 1e400 | 1e400 && a++;
+ console.log(a);
+
+```
+
 ## `terser/labels/labels_7`
 
 - tags: `sequences`
@@ -830,6 +852,47 @@ new (bar = function(foo) {
  new 0();
  new (!0)();
  new (bar = function(foo) {
+
+```
+
+## `terser/object/convert_computed_props_to_regular_ones`
+
+- size: oxc 137 vs reference 138 (no whitespaces: -1, formatted: +1)
+
+```js
+var o = {
+	['hi']: 0,
+	['A' + 1]: 1,
+	[/B/]: 2,
+	[100 + 23]: 3,
+	[1 + .5]: 4,
+	[Math.PI]: 5,
+	[undefined]: 6,
+	[true]: 7,
+	[false]: 8,
+	[null]: 9,
+	[Infinity]: 10,
+	[NaN]: 11
+};
+for (var k in o) {
+	console.log(k, o[k]);
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -9,7 +9,7 @@
+ 	[!0]: 7,
+ 	[!1]: 8,
+ 	[null]: 9,
+-	Infinity: 10,
+-	NaN: 11
++	[1e400]: 10,
++	[NaN]: 11
+ };
+ for (var k in o) console.log(k, o[k]);
 
 ```
 
@@ -2461,28 +2524,6 @@ while (a) {
  			case c(): d();
  		}
  		continue;
-
-```
-
-## `terser/issue_597/NaN_and_Infinity_should_not_be_replaced_when_they_are_redefined`
-
-- size: oxc 52 vs reference 54 (no whitespaces: -2, formatted: -4)
-
-```js
-var Infinity, NaN;
-Infinity.toString();
-NaN.toString();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,3 +1,3 @@
- var Infinity, NaN;
- Infinity.toString();
--(0 / 0).toString();
-+NaN.toString();
 
 ```
 
@@ -6031,6 +6072,31 @@ if (1) {
 
 ```
 
+## `terser/issue_1105/Infinity_in_with_scope`
+
+- tags: `remove unused`
+- size: oxc 75 vs reference 80 (no whitespaces: -5, formatted: -3)
+
+```js
+var o = { Infinity: 'oInfinity' };
+var vInfinity = 'Infinity';
+with(o) {
+	vInfinity = Infinity;
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,3 +1,3 @@
+ var o = { Infinity: 'oInfinity' };
+ var vInfinity = 'Infinity';
+-with(o) vInfinity = Infinity;
++with(o) vInfinity = 1e400;
+
+```
+
 ## `terser/issue_640/negate_iife_3_off`
 
 - tags: `sequences`
@@ -6078,6 +6144,55 @@ do {
  	}
 -} while (false);
 +while (0);
+
+```
+
+## `terser/numbers/unary_binary_parenthesis`
+
+- size: oxc 156 vs reference 161 (no whitespaces: -5, formatted: -7)
+
+```js
+var v = [
+	0,
+	1,
+	NaN,
+	Infinity,
+	null,
+	undefined,
+	true,
+	false,
+	'',
+	'foo',
+	/foo/
+];
+v.forEach(function(x) {
+	v.forEach(function(y) {
+		console.log(+(x * y), +(x / y), +(x % y), -(x * y), -(x / y), -(x % y));
+	});
+});
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,12 +1,12 @@
+ var v = [
+ 	0,
+ 	1,
+-	0 / 0,
+-	1 / 0,
++	NaN,
++	1e400,
+ 	null,
+ 	void 0,
+-	true,
+-	false,
++	!0,
++	!1,
+ 	'',
+ 	'foo',
+ 	/foo/
 
 ```
 
@@ -6841,60 +6956,6 @@ function f(s) {
 +	} catch {
 +		return e;
  	}
- }
-
-```
-
-## `terser/issue_1105/assorted_Infinity_NaN_undefined_in_with_scope_keep_infinity`
-
-- tags: `join vars`, `remove unused`
-- size: oxc 221 vs reference 227 (no whitespaces: -6, formatted: -16)
-
-```js
-var f = console.log;
-var o = {
-	undefined: 3,
-	NaN: 4,
-	Infinity: 5
-};
-if (o) {
-	f(undefined, void 0);
-	f(NaN, 0 / 0);
-	f(Infinity, 1 / 0);
-	f(-Infinity, -(1 / 0));
-	f(2 + 7 + undefined, 2 + 7 + void 0);
-}
-with(o) {
-	f(undefined, void 0);
-	f(NaN, 0 / 0);
-	f(Infinity, 1 / 0);
-	f(-Infinity, -(1 / 0));
-	f(2 + 7 + undefined, 2 + 7 + void 0);
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -7,13 +7,13 @@
- 	f(void 0, void 0);
- 	f(NaN, NaN);
- 	f(Infinity, 1 / 0);
--	f(-Infinity, -1 / 0);
-+	f(-Infinity, -Infinity);
- 	f(NaN, NaN);
- }
- with(o) {
--	f(undefined, void 0);
--	f(NaN, 0 / 0);
-+	f(void 0, void 0);
-+	f(NaN, NaN);
- 	f(Infinity, 1 / 0);
--	f(-Infinity, -1 / 0);
--	f(9 + undefined, 9 + void 0);
-+	f(-Infinity, -Infinity);
-+	f(NaN, NaN);
  }
 
 ```
@@ -11672,6 +11733,63 @@ function y() {
 
 ```
 
+## `terser/issue_1105/assorted_Infinity_NaN_undefined_in_with_scope`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 199 vs reference 217 (no whitespaces: -18, formatted: -28)
+
+```js
+var f = console.log;
+var o = {
+	undefined: 3,
+	NaN: 4,
+	Infinity: 5
+};
+if (o) {
+	f(undefined, void 0);
+	f(NaN, 0 / 0);
+	f(Infinity, 1 / 0);
+	f(-Infinity, -(1 / 0));
+	f(2 + 7 + undefined, 2 + 7 + void 0);
+}
+with(o) {
+	f(undefined, void 0);
+	f(NaN, 0 / 0);
+	f(Infinity, 1 / 0);
+	f(-Infinity, -(1 / 0));
+	f(2 + 7 + undefined, 2 + 7 + void 0);
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -6,14 +6,14 @@
+ if (o) {
+ 	f(void 0, void 0);
+ 	f(NaN, NaN);
+-	f(1 / 0, 1 / 0);
+-	f(-1 / 0, -1 / 0);
++	f(1e400, 1 / 0);
++	f(-1e400, -1e400);
+ 	f(NaN, NaN);
+ }
+ with(o) {
+-	f(undefined, void 0);
+-	f(NaN, 0 / 0);
+-	f(Infinity, 1 / 0);
+-	f(-Infinity, -1 / 0);
+-	f(9 + undefined, 9 + void 0);
++	f(void 0, void 0);
++	f(NaN, NaN);
++	f(1e400, 1 / 0);
++	f(-1e400, -1e400);
++	f(NaN, NaN);
+ }
+
+```
+
 ## `terser/issue_1105/compress_with_with_in_other_scope`
 
 - tags: `remove unused`
@@ -12129,6 +12247,63 @@ function f3(x) {
 -		case 1: return 3 - x;
 -	}
 +	if (x === 1) return 3 - x;
+ }
+
+```
+
+## `terser/issue_1105/assorted_Infinity_NaN_undefined_in_with_scope_keep_infinity`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 199 vs reference 227 (no whitespaces: -28, formatted: -34)
+
+```js
+var f = console.log;
+var o = {
+	undefined: 3,
+	NaN: 4,
+	Infinity: 5
+};
+if (o) {
+	f(undefined, void 0);
+	f(NaN, 0 / 0);
+	f(Infinity, 1 / 0);
+	f(-Infinity, -(1 / 0));
+	f(2 + 7 + undefined, 2 + 7 + void 0);
+}
+with(o) {
+	f(undefined, void 0);
+	f(NaN, 0 / 0);
+	f(Infinity, 1 / 0);
+	f(-Infinity, -(1 / 0));
+	f(2 + 7 + undefined, 2 + 7 + void 0);
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -6,14 +6,14 @@
+ if (o) {
+ 	f(void 0, void 0);
+ 	f(NaN, NaN);
+-	f(Infinity, 1 / 0);
+-	f(-Infinity, -1 / 0);
++	f(1e400, 1 / 0);
++	f(-1e400, -1e400);
+ 	f(NaN, NaN);
+ }
+ with(o) {
+-	f(undefined, void 0);
+-	f(NaN, 0 / 0);
+-	f(Infinity, 1 / 0);
+-	f(-Infinity, -1 / 0);
+-	f(9 + undefined, 9 + void 0);
++	f(void 0, void 0);
++	f(NaN, NaN);
++	f(1e400, 1 / 0);
++	f(-1e400, -1e400);
++	f(NaN, NaN);
  }
 
 ```
@@ -12753,6 +12928,25 @@ f();
 
 ```
 
+## `terser/issue_597/NaN_and_Infinity_must_have_parens`
+
+- size: oxc 0 vs reference 34 (no whitespaces: -34, formatted: -38)
+
+```js
+Infinity.toString();
+NaN.toString();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,2 +0,0 @@
+-1e400.toString();
+-(0 / 0).toString();
+
+```
+
 ## `terser/arrow/no_leading_parentheses`
 
 - size: oxc 0 vs reference 35 (no whitespaces: -35, formatted: -44)
@@ -12949,25 +13143,6 @@ function f5() {
 -	};
 +	return function() {};
  }
-
-```
-
-## `terser/issue_597/NaN_and_Infinity_must_have_parens`
-
-- size: oxc 0 vs reference 37 (no whitespaces: -37, formatted: -41)
-
-```js
-Infinity.toString();
-NaN.toString();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,2 +0,0 @@
--Infinity.toString();
--(0 / 0).toString();
 
 ```
 

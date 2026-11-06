@@ -1,6 +1,6 @@
 # terser / larger — Output longer than expected (possible missing optimization)
 
-Fixtures: 960
+Fixtures: 957
 
 [← terser](README.md) · [← all families](../README.md)
 
@@ -730,6 +730,29 @@ console.log(a);
 -}((a++, a && a.var));
 +})(a++ + (a && a.var));
  console.log(a);
+
+```
+
+## `terser/issue_597/NaN_and_Infinity_should_not_be_replaced_when_they_are_redefined`
+
+- size: oxc 52 vs reference 51 (no whitespaces: +1, formatted: -1)
+
+```js
+var Infinity, NaN;
+Infinity.toString();
+NaN.toString();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,3 +1,3 @@
+ var Infinity, NaN;
+-1e400.toString();
+-(0 / 0).toString();
++Infinity.toString();
++NaN.toString();
 
 ```
 
@@ -4846,62 +4869,6 @@ function a() {
 
 ```
 
-## `terser/issue_1105/assorted_Infinity_NaN_undefined_in_with_scope`
-
-- tags: `join vars`, `remove unused`
-- size: oxc 221 vs reference 217 (no whitespaces: +4, formatted: -10)
-
-```js
-var f = console.log;
-var o = {
-	undefined: 3,
-	NaN: 4,
-	Infinity: 5
-};
-if (o) {
-	f(undefined, void 0);
-	f(NaN, 0 / 0);
-	f(Infinity, 1 / 0);
-	f(-Infinity, -(1 / 0));
-	f(2 + 7 + undefined, 2 + 7 + void 0);
-}
-with(o) {
-	f(undefined, void 0);
-	f(NaN, 0 / 0);
-	f(Infinity, 1 / 0);
-	f(-Infinity, -(1 / 0));
-	f(2 + 7 + undefined, 2 + 7 + void 0);
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -6,14 +6,14 @@
- if (o) {
- 	f(void 0, void 0);
- 	f(NaN, NaN);
--	f(1 / 0, 1 / 0);
--	f(-1 / 0, -1 / 0);
-+	f(Infinity, 1 / 0);
-+	f(-Infinity, -Infinity);
- 	f(NaN, NaN);
- }
- with(o) {
--	f(undefined, void 0);
--	f(NaN, 0 / 0);
-+	f(void 0, void 0);
-+	f(NaN, NaN);
- 	f(Infinity, 1 / 0);
--	f(-Infinity, -1 / 0);
--	f(9 + undefined, 9 + void 0);
-+	f(-Infinity, -Infinity);
-+	f(NaN, NaN);
- }
-
-```
-
 ## `terser/join_vars/issue_1079_with_vars`
 
 - tags: `join vars`
@@ -4922,47 +4889,6 @@ for (var i = 0; i < netmaskBits; ++i) {
 -for (var netmaskBinary = '', i = 0; i < netmaskBits; ++i) netmaskBinary += '1';
 +var netmaskBinary = '';
 +for (var i = 0; i < netmaskBits; ++i) netmaskBinary += '1';
-
-```
-
-## `terser/object/convert_computed_props_to_regular_ones`
-
-- size: oxc 142 vs reference 138 (no whitespaces: +4, formatted: +4)
-
-```js
-var o = {
-	['hi']: 0,
-	['A' + 1]: 1,
-	[/B/]: 2,
-	[100 + 23]: 3,
-	[1 + .5]: 4,
-	[Math.PI]: 5,
-	[undefined]: 6,
-	[true]: 7,
-	[false]: 8,
-	[null]: 9,
-	[Infinity]: 10,
-	[NaN]: 11
-};
-for (var k in o) {
-	console.log(k, o[k]);
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -9,7 +9,7 @@
- 	[!0]: 7,
- 	[!1]: 8,
- 	[null]: 9,
--	Infinity: 10,
--	NaN: 11
-+	[Infinity]: 10,
-+	[NaN]: 11
- };
- for (var k in o) console.log(k, o[k]);
 
 ```
 
@@ -5493,36 +5419,6 @@ console.log(o + 1, o.a + 1, o.b + 1, o.a.b + 1);
 
 ```
 
-## `terser/expression/pow_with_number_constants`
-
-- size: oxc 59 vs reference 54 (no whitespaces: +5, formatted: -1)
-
-```js
-var a = 5 ** NaN;
-var b = 42 ** +0;
-var c = 42 ** -0;
-var d = NaN ** 1;
-var e = 2 ** Infinity;
-var f = 2 ** -Infinity;
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,6 +1,6 @@
--var a = 0 / 0;
-+var a = NaN;
- var b = 1;
- var c = 1;
--var d = 0 / 0;
--var e = 1 / 0;
-+var d = NaN;
-+var e = Infinity;
- var f = 0;
-
-```
-
 ## `terser/functions/unsafe_call_3`
 
 - size: oxc 78 vs reference 73 (no whitespaces: +5, formatted: +6)
@@ -5614,29 +5510,6 @@ function f(a, ...b) {
 +function f(a, ...b) {
  	console.log(a);
  }
-
-```
-
-## `terser/issue_1105/Infinity_not_in_with_scope`
-
-- tags: `remove unused`
-- size: oxc 73 vs reference 68 (no whitespaces: +5, formatted: +3)
-
-```js
-var o = { Infinity: 'oInfinity' };
-var vInfinity = 'Infinity';
-vInfinity = Infinity;
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,3 +1,3 @@
- var o = { Infinity: 'oInfinity' };
- var vInfinity = 'Infinity';
--vInfinity = 1 / 0;
-+vInfinity = Infinity;
 
 ```
 
@@ -8495,6 +8368,24 @@ p(`${length} ${x}`);
 
 ```
 
+## `terser/evaluate/negative_zero`
+
+- size: oxc 36 vs reference 28 (no whitespaces: +8, formatted: +6)
+
+```js
+console.log(-'', - -'', 1 / -0, 1 / -'');
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1 +1 @@
+-console.log(-0, 0, -1 / 0, -1 / 0);
++console.log(-'', - -'', -1e400, 1 / -'');
+
+```
+
 ## `terser/export/issue_2126`
 
 - tags: `mangle`, `mangle top level`, `keep function names`, `keep class names`
@@ -9136,6 +9027,42 @@ console.log(a);
 
 ```
 
+## `terser/evaluate/Infinity_NaN_undefined_LHS`
+
+- size: oxc 111 vs reference 102 (no whitespaces: +9, formatted: +9)
+
+```js
+function f() {
+	Infinity = Infinity;
+	++Infinity;
+	Infinity--;
+	NaN *= NaN;
+	++NaN;
+	NaN--;
+	undefined |= undefined;
+	++undefined;
+	undefined--;
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,8 +1,8 @@
+ function f() {
+-	1 / 0;
++	Infinity = 1e400;
+ 	++Infinity;
+ 	Infinity--;
+-	NaN *= 0 / 0;
++	NaN *= NaN;
+ 	++NaN;
+ 	NaN--;
+ 	undefined |= void 0;
+
+```
+
 ## `terser/functions/empty_body`
 
 - tags: `join vars`
@@ -9159,6 +9086,24 @@ function f() {
 +	function noop() {}
 +	return noop;
  }
+
+```
+
+## `terser/global_defs/keyword`
+
+- size: oxc 28 vs reference 19 (no whitespaces: +9, formatted: +11)
+
+```js
+console.log(undefined, NaN, Infinity);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1 +1 @@
+-console.log(0, 1, 2);
++console.log(void 0, NaN, 1e400);
 
 ```
 
@@ -9959,6 +9904,39 @@ console.log((function(undefined) {
 
 ```
 
+## `terser/properties/join_object_assignments_Infinity`
+
+- tags: `join vars`
+- size: oxc 94 vs reference 84 (no whitespaces: +10, formatted: +17)
+
+```js
+var o = {};
+o[Infinity] = 1;
+o[1 / 0] = 2;
+o[-Infinity] = 3;
+o[-1 / 0] = 4;
+console.log(o[Infinity], o[1 / 0], o[-Infinity], o[-1 / 0]);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,6 @@
+-var o = {
+-	Infinity: (1, 2),
+-	'-Infinity': (3, 4)
+-};
+-console.log(o[1 / 0], o[1 / 0], o[-1 / 0], o[-1 / 0]);
++var o = {};
++o[1e400] = 1;
++o[1 / 0] = 2;
++o[-1e400] = 3;
++o[-1 / 0] = 4;
++console.log(o[1e400], o[1 / 0], o[-1e400], o[-1 / 0]);
+
+```
+
 ## `terser/properties/prop_side_effects_1`
 
 - tags: `join vars`, `remove unused`
@@ -10176,24 +10154,6 @@ console.log([function() {}].toString());
 @@ -1 +1 @@
 -console.log('function(){}');
 +console.log([function() {}].toString());
-
-```
-
-## `terser/evaluate/negative_zero`
-
-- size: oxc 39 vs reference 28 (no whitespaces: +11, formatted: +9)
-
-```js
-console.log(-'', - -'', 1 / -0, 1 / -'');
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1 +1 @@
--console.log(-0, 0, -1 / 0, -1 / 0);
-+console.log(-'', - -'', -Infinity, 1 / -'');
 
 ```
 
@@ -10995,6 +10955,35 @@ console.log(b = 3);
 
 ```
 
+## `terser/evaluate/issue_2207_3`
+
+- size: oxc 114 vs reference 102 (no whitespaces: +12, formatted: +8)
+
+```js
+console.log(Number.MAX_VALUE);
+console.log(Number.MIN_VALUE);
+console.log(Number.NaN);
+console.log(Number.NEGATIVE_INFINITY);
+console.log(Number.POSITIVE_INFINITY);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,5 @@
+ console.log(Number.MAX_VALUE);
+-console.log(5e-324);
+-console.log(0 / 0);
+-console.log(-1 / 0);
+-console.log(1 / 0);
++console.log(Number.MIN_VALUE);
++console.log(NaN);
++console.log(-1e400);
++console.log(1e400);
+
+```
+
 ## `terser/functions/issue_2620_3`
 
 - tags: `join vars`, `remove unused`
@@ -11729,6 +11718,42 @@ if (x()) {
 
 ```
 
+## `terser/drop_unused/delete_assign_2`
+
+- tags: `remove unused`
+- size: oxc 156 vs reference 143 (no whitespaces: +13, formatted: +26)
+
+```js
+var a;
+console.log(delete (a = undefined));
+console.log(delete (a = void 0));
+console.log(delete (a = Infinity));
+console.log(delete (a = 1 / 0));
+console.log(delete (a = NaN));
+console.log(delete (a = 0 / 0));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,6 +1,7 @@
+-console.log((void 0, !0));
+-console.log((void 0, !0));
+-console.log((Infinity, !0));
+-console.log((1 / 0, !0));
+-console.log((NaN, !0));
+-console.log((0 / 0, !0));
++var a;
++console.log((a = void 0, !0));
++console.log((a = void 0, !0));
++console.log((a = 1e400, !0));
++console.log((a = 1 / 0, !0));
++console.log((a = NaN, !0));
++console.log((a = NaN, !0));
+
+```
+
 ## `terser/drop_unused/issue_2163`
 
 - tags: `pure functions`
@@ -12425,60 +12450,6 @@ function f(x, y) {
  	moo();
  	return x + y;
  }
-
-```
-
-## `terser/evaluate/Infinity_NaN_undefined_LHS`
-
-- size: oxc 116 vs reference 102 (no whitespaces: +14, formatted: +12)
-
-```js
-function f() {
-	Infinity = Infinity;
-	++Infinity;
-	Infinity--;
-	NaN *= NaN;
-	++NaN;
-	NaN--;
-	undefined |= undefined;
-	++undefined;
-	undefined--;
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,8 +1,8 @@
- function f() {
--	1 / 0;
-+	Infinity = Infinity;
- 	++Infinity;
- 	Infinity--;
--	NaN *= 0 / 0;
-+	NaN *= NaN;
- 	++NaN;
- 	NaN--;
- 	undefined |= void 0;
-
-```
-
-## `terser/global_defs/keyword`
-
-- size: oxc 33 vs reference 19 (no whitespaces: +14, formatted: +14)
-
-```js
-console.log(undefined, NaN, Infinity);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1 +1 @@
--console.log(0, 1, 2);
-+console.log(void 0, NaN, Infinity);
 
 ```
 
@@ -13602,6 +13573,46 @@ f(String(x + 'str'), String('str' + x));
 
 ```
 
+## `terser/issue_597/beautify_off_1`
+
+- size: oxc 84 vs reference 68 (no whitespaces: +16, formatted: +16)
+
+```js
+var NaN;
+console.log(null, undefined, Infinity, NaN, Infinity * undefined, Infinity.toString(), NaN.toString(), (Infinity * undefined).toString());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,2 +1,2 @@
+ var NaN;
+-console.log(null, void 0, 1 / 0, 0 / 0, 0 / 0, 'Infinity', 'NaN', 'NaN');
++console.log(null, void 0, 1e400, NaN, 1e400 * void 0, 'Infinity', NaN.toString(), 'NaN');
+
+```
+
+## `terser/issue_597/beautify_on_1`
+
+- size: oxc 84 vs reference 68 (no whitespaces: +16, formatted: +16)
+
+```js
+var NaN;
+console.log(null, undefined, Infinity, NaN, Infinity * undefined, Infinity.toString(), NaN.toString(), (Infinity * undefined).toString());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,2 +1,2 @@
+ var NaN;
+-console.log(null, void 0, 1 / 0, 0 / 0, 0 / 0, 'Infinity', 'NaN', 'NaN');
++console.log(null, void 0, 1e400, NaN, 1e400 * void 0, 'Infinity', NaN.toString(), 'NaN');
+
+```
+
 ## `terser/issue_973/this_binding_collapse_vars`
 
 - tags: `join vars`, `remove unused`
@@ -14553,42 +14564,6 @@ log(foo);
 -})(bar());
 +}, foo = bar();
 +log(foo);
-
-```
-
-## `terser/drop_unused/delete_assign_2`
-
-- tags: `remove unused`
-- size: oxc 161 vs reference 143 (no whitespaces: +18, formatted: +29)
-
-```js
-var a;
-console.log(delete (a = undefined));
-console.log(delete (a = void 0));
-console.log(delete (a = Infinity));
-console.log(delete (a = 1 / 0));
-console.log(delete (a = NaN));
-console.log(delete (a = 0 / 0));
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,6 +1,7 @@
--console.log((void 0, !0));
--console.log((void 0, !0));
--console.log((Infinity, !0));
--console.log((1 / 0, !0));
--console.log((NaN, !0));
--console.log((0 / 0, !0));
-+var a;
-+console.log((a = void 0, !0));
-+console.log((a = void 0, !0));
-+console.log((a = Infinity, !0));
-+console.log((a = 1 / 0, !0));
-+console.log((a = NaN, !0));
-+console.log((a = NaN, !0));
 
 ```
 
@@ -15640,35 +15615,6 @@ console.log(b = 3);
  function h() {}
 -console.log(3);
 +console.log(b = 3);
-
-```
-
-## `terser/evaluate/issue_2207_3`
-
-- size: oxc 122 vs reference 102 (no whitespaces: +20, formatted: +14)
-
-```js
-console.log(Number.MAX_VALUE);
-console.log(Number.MIN_VALUE);
-console.log(Number.NaN);
-console.log(Number.NEGATIVE_INFINITY);
-console.log(Number.POSITIVE_INFINITY);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,5 +1,5 @@
- console.log(Number.MAX_VALUE);
--console.log(5e-324);
--console.log(0 / 0);
--console.log(-1 / 0);
--console.log(1 / 0);
-+console.log(Number.MIN_VALUE);
-+console.log(NaN);
-+console.log(-Infinity);
-+console.log(Infinity);
 
 ```
 
@@ -17186,6 +17132,57 @@ console.log(f(), g());
 
 ```
 
+## `terser/evaluate/pow_with_number_constants`
+
+- size: oxc 169 vs reference 145 (no whitespaces: +24, formatted: +28)
+
+```js
+var a = 5 ** NaN;
+var b = 42 ** +0;
+var c = 42 ** -0;
+var d = NaN ** 1;
+var e = 2 ** Infinity;
+var f = 2 ** -Infinity;
+var g = (-7) ** .5;
+var h = 2324334 ** 34343443;
+var i = (-2324334) ** 34343443;
+var j = 2 ** -3;
+var k = 2 ** -3;
+var l = 2 ** (5 - 7);
+var m = 3 ** -10;
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,13 +1,13 @@
+-var a = 0 / 0;
++var a = NaN;
+ var b = 1;
+ var c = 1;
+-var d = 0 / 0;
+-var e = 1 / 0;
++var d = NaN;
++var e = 1e400;
+ var f = 0;
+-var g = 0 / 0;
+-var h = 1 / 0;
+-var i = -1 / 0;
+-var j = .125;
+-var k = .125;
+-var l = .25;
+-var m = 16935087808430286e-21;
++var g = (-7) ** .5;
++var h = 2324334 ** 34343443;
++var i = (-2324334) ** 34343443;
++var j = 2 ** -3;
++var k = 2 ** -3;
++var l = 2 ** -2;
++var m = 3 ** -10;
+
+```
+
 ## `terser/functions/inline_loop_1`
 
 - tags: `join vars`, `remove unused`
@@ -17729,46 +17726,6 @@ new ((function(a) {
 
 ```
 
-## `terser/issue_597/beautify_off_1`
-
-- size: oxc 94 vs reference 68 (no whitespaces: +26, formatted: +22)
-
-```js
-var NaN;
-console.log(null, undefined, Infinity, NaN, Infinity * undefined, Infinity.toString(), NaN.toString(), (Infinity * undefined).toString());
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,2 +1,2 @@
- var NaN;
--console.log(null, void 0, 1 / 0, 0 / 0, 0 / 0, 'Infinity', 'NaN', 'NaN');
-+console.log(null, void 0, Infinity, NaN, Infinity * void 0, 'Infinity', NaN.toString(), 'NaN');
-
-```
-
-## `terser/issue_597/beautify_on_1`
-
-- size: oxc 94 vs reference 68 (no whitespaces: +26, formatted: +22)
-
-```js
-var NaN;
-console.log(null, undefined, Infinity, NaN, Infinity * undefined, Infinity.toString(), NaN.toString(), (Infinity * undefined).toString());
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,2 +1,2 @@
- var NaN;
--console.log(null, void 0, 1 / 0, 0 / 0, 0 / 0, 'Infinity', 'NaN', 'NaN');
-+console.log(null, void 0, Infinity, NaN, Infinity * void 0, 'Infinity', NaN.toString(), 'NaN');
-
-```
-
 ## `terser/properties/issue_2208_3`
 
 - size: oxc 74 vs reference 48 (no whitespaces: +26, formatted: +37)
@@ -17796,39 +17753,6 @@ console.log({ p: function() {
 +		return this.a;
 +	})();
 +} }.p());
-
-```
-
-## `terser/properties/join_object_assignments_Infinity`
-
-- tags: `join vars`
-- size: oxc 110 vs reference 84 (no whitespaces: +26, formatted: +29)
-
-```js
-var o = {};
-o[Infinity] = 1;
-o[1 / 0] = 2;
-o[-Infinity] = 3;
-o[-1 / 0] = 4;
-console.log(o[Infinity], o[1 / 0], o[-Infinity], o[-1 / 0]);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,5 +1,6 @@
--var o = {
--	Infinity: (1, 2),
--	'-Infinity': (3, 4)
--};
--console.log(o[1 / 0], o[1 / 0], o[-1 / 0], o[-1 / 0]);
-+var o = {};
-+o[Infinity] = 1;
-+o[1 / 0] = 2;
-+o[-Infinity] = 3;
-+o[-1 / 0] = 4;
-+console.log(o[Infinity], o[1 / 0], o[-Infinity], o[-1 / 0]);
 
 ```
 
@@ -18838,57 +18762,6 @@ global.side = () => {
 +	[side()]() {}
 +	[side()] = 4;
 +});
-
-```
-
-## `terser/evaluate/pow_with_number_constants`
-
-- size: oxc 174 vs reference 145 (no whitespaces: +29, formatted: +31)
-
-```js
-var a = 5 ** NaN;
-var b = 42 ** +0;
-var c = 42 ** -0;
-var d = NaN ** 1;
-var e = 2 ** Infinity;
-var f = 2 ** -Infinity;
-var g = (-7) ** .5;
-var h = 2324334 ** 34343443;
-var i = (-2324334) ** 34343443;
-var j = 2 ** -3;
-var k = 2 ** -3;
-var l = 2 ** (5 - 7);
-var m = 3 ** -10;
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,13 +1,13 @@
--var a = 0 / 0;
-+var a = NaN;
- var b = 1;
- var c = 1;
--var d = 0 / 0;
--var e = 1 / 0;
-+var d = NaN;
-+var e = Infinity;
- var f = 0;
--var g = 0 / 0;
--var h = 1 / 0;
--var i = -1 / 0;
--var j = .125;
--var k = .125;
--var l = .25;
--var m = 16935087808430286e-21;
-+var g = (-7) ** .5;
-+var h = 2324334 ** 34343443;
-+var i = (-2324334) ** 34343443;
-+var j = 2 ** -3;
-+var k = 2 ** -3;
-+var l = 2 ** -2;
-+var m = 3 ** -10;
 
 ```
 
@@ -23586,6 +23459,42 @@ for (; f(z + 2);) bar(E);
 
 ```
 
+## `terser/drop_unused/delete_assign_1`
+
+- tags: `remove unused`
+- size: oxc 156 vs reference 109 (no whitespaces: +47, formatted: +70)
+
+```js
+var a;
+console.log(delete (a = undefined));
+console.log(delete (a = void 0));
+console.log(delete (a = Infinity));
+console.log(delete (a = 1 / 0));
+console.log(delete (a = NaN));
+console.log(delete (a = 0 / 0));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,6 +1,7 @@
+-console.log(!0);
+-console.log(!0);
+-console.log(delete Infinity);
+-console.log(!0);
+-console.log(!0);
+-console.log(!0);
++var a;
++console.log((a = void 0, !0));
++console.log((a = void 0, !0));
++console.log((a = 1e400, !0));
++console.log((a = 1 / 0, !0));
++console.log((a = NaN, !0));
++console.log((a = NaN, !0));
+
+```
+
 ## `terser/functions/issue_2114_1`
 
 - tags: `join vars`, `remove unused`
@@ -24432,42 +24341,6 @@ z();
 +}
  z();
  z();
-
-```
-
-## `terser/drop_unused/delete_assign_1`
-
-- tags: `remove unused`
-- size: oxc 161 vs reference 109 (no whitespaces: +52, formatted: +73)
-
-```js
-var a;
-console.log(delete (a = undefined));
-console.log(delete (a = void 0));
-console.log(delete (a = Infinity));
-console.log(delete (a = 1 / 0));
-console.log(delete (a = NaN));
-console.log(delete (a = 0 / 0));
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,6 +1,7 @@
--console.log(!0);
--console.log(!0);
--console.log(delete Infinity);
--console.log(!0);
--console.log(!0);
--console.log(!0);
-+var a;
-+console.log((a = void 0, !0));
-+console.log((a = void 0, !0));
-+console.log((a = Infinity, !0));
-+console.log((a = 1 / 0, !0));
-+console.log((a = NaN, !0));
-+console.log((a = NaN, !0));
 
 ```
 

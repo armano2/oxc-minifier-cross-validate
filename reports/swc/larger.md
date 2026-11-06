@@ -1,6 +1,6 @@
 # swc / larger — Output longer than expected (possible missing optimization)
 
-Fixtures: 385
+Fixtures: 383
 
 [← swc](README.md) · [← all families](../README.md)
 
@@ -4566,53 +4566,6 @@ console.log(foo);
 
 ```
 
-## `swc/issues/non-finite-conditional-arithmetic`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `2 iterations`
-- size: oxc 312 vs reference 302 (no whitespaces: +10, formatted: +6)
-
-```js
-function classify(value) {
-	if (Number.isNaN(value)) {
-		return 'NaN';
-	}
-	if (Object.is(value, -0)) {
-		return '-0';
-	}
-	return String(value);
-}
-function test(flag) {
-	console.log([
-		flag ? Infinity : 0,
-		flag ? 0 : Infinity,
-		flag ? 1 : -0,
-		flag ? -0 : 1
-	].map(classify).join(','));
-}
-globalThis.trueValue = true;
-globalThis.falseValue = false;
-test(globalThis.trueValue);
-test(globalThis.falseValue);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -3,8 +3,8 @@
- }
- function test(flag) {
- 	console.log([
--		flag ? 1 / 0 : 0,
--		flag ? 0 : 1 / 0,
-+		flag ? Infinity : 0,
-+		flag ? 0 : Infinity,
- 		flag ? 1 : -0,
- 		flag ? -0 : 1
- 	].map(classify).join(','));
-
-```
-
 ## `swc/issues/vercel/003`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -6225,52 +6178,6 @@ Component.prototype.isReactComponent = {};
  }
 -Object.freeze(emptyObject), Component.prototype.isReactComponent = {};
 +Component.prototype.isReactComponent = {};
-
-```
-
-## `swc/projects/underscore/3`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 406 vs reference 391 (no whitespaces: +15, formatted: +9)
-
-```js
-_.max = function(obj, iterator, context) {
-	if (!iterator && _.isArray(obj) && obj[0] === +obj[0] && obj.length < 65535) {
-		return Math.max.apply(Math, obj);
-	}
-	if (!iterator && _.isEmpty(obj)) return -Infinity;
-	var result = {
-		computed: -Infinity,
-		value: -Infinity
-	};
-	each(obj, function(value, index, list) {
-		var computed = iterator ? iterator.call(context, value, index, list) : value;
-		computed > result.computed && (result = {
-			value,
-			computed
-		});
-	});
-	return result.value;
-};
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,9 +1,9 @@
- _.max = function(obj, iterator, context) {
- 	if (!iterator && _.isArray(obj) && obj[0] === +obj[0] && obj.length < 65535) return Math.max.apply(Math, obj);
--	if (!iterator && _.isEmpty(obj)) return -1 / 0;
-+	if (!iterator && _.isEmpty(obj)) return -Infinity;
- 	var result = {
--		computed: -1 / 0,
--		value: -1 / 0
-+		computed: -Infinity,
-+		value: -Infinity
- 	};
- 	return each(obj, function(value, index, list) {
- 		var computed = iterator ? iterator.call(context, value, index, list) : value;
 
 ```
 
@@ -9588,6 +9495,76 @@ console.log(getString());
 
 ```
 
+## `swc/non-finite-number-literals`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `2 iterations`
+- size: oxc 282 vs reference 250 (no whitespaces: +32, formatted: +32)
+
+```js
+globalThis.values = [
+	NaN,
+	Infinity,
+	Number.NaN,
+	Number.POSITIVE_INFINITY,
+	Number.NEGATIVE_INFINITY,
+	0 / 0,
+	1 / 0,
+	-1 / 0,
+	1 / -0,
+	Infinity / Infinity,
+	1 % 0
+];
+globalThis.notNaN = !NaN;
+if (NaN) {
+	globalThis.directNaN = 'truthy';
+} else {
+	globalThis.directNaN = 'falsy';
+}
+globalThis.nanSubtraction = NaN - 1 ? 'truthy' : 'falsy';
+globalThis.nanDivision = Infinity / Infinity ? 'truthy' : 'falsy';
+globalThis.joined = [Infinity, '' + globalThis.value].join('');
+switch (1 / 0) {
+	case 1 / 0:
+		globalThis.matched = true;
+		break;
+	default: globalThis.matched = false;
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,13 +1,15 @@
+-globalThis.values = [
+-	0 / 0,
+-	1 / 0,
+-	0 / 0,
++switch (globalThis.values = [
++	NaN,
++	1e400,
++	NaN,
++	1e400,
++	-1e400,
++	NaN,
+ 	1 / 0,
+ 	-1 / 0,
+-	0 / 0,
+-	1 / 0,
+-	-1 / 0,
+-	-1 / 0,
+-	0 / 0,
+-	0 / 0
+-], globalThis.notNaN = !0, globalThis.directNaN = 'falsy', globalThis.nanSubtraction = 'falsy', globalThis.nanDivision = 'falsy', globalThis.joined = 'Infinity' + globalThis.value, globalThis.matched = !0;
++	-1e400,
++	NaN,
++	NaN
++], globalThis.notNaN = !0, globalThis.directNaN = 'falsy', globalThis.nanSubtraction = 'falsy', globalThis.nanDivision = 'falsy', globalThis.joined = [1e400, '' + globalThis.value].join(''), 1 / 0) {
++	case 1 / 0: globalThis.matched = !0;
++}
+
+```
+
 ## `swc/projects/jquery/3`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -11604,76 +11581,6 @@ export const environment = environmentResolver();
 -export const environment = 'staging';
 +const environmentResolver = () => 'staging';
 +export const environment = environmentResolver();
-
-```
-
-## `swc/non-finite-number-literals`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `2 iterations`
-- size: oxc 303 vs reference 250 (no whitespaces: +53, formatted: +47)
-
-```js
-globalThis.values = [
-	NaN,
-	Infinity,
-	Number.NaN,
-	Number.POSITIVE_INFINITY,
-	Number.NEGATIVE_INFINITY,
-	0 / 0,
-	1 / 0,
-	-1 / 0,
-	1 / -0,
-	Infinity / Infinity,
-	1 % 0
-];
-globalThis.notNaN = !NaN;
-if (NaN) {
-	globalThis.directNaN = 'truthy';
-} else {
-	globalThis.directNaN = 'falsy';
-}
-globalThis.nanSubtraction = NaN - 1 ? 'truthy' : 'falsy';
-globalThis.nanDivision = Infinity / Infinity ? 'truthy' : 'falsy';
-globalThis.joined = [Infinity, '' + globalThis.value].join('');
-switch (1 / 0) {
-	case 1 / 0:
-		globalThis.matched = true;
-		break;
-	default: globalThis.matched = false;
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,13 +1,15 @@
--globalThis.values = [
--	0 / 0,
--	1 / 0,
--	0 / 0,
-+switch (globalThis.values = [
-+	NaN,
-+	Infinity,
-+	NaN,
-+	Infinity,
-+	-Infinity,
-+	NaN,
- 	1 / 0,
- 	-1 / 0,
--	0 / 0,
--	1 / 0,
--	-1 / 0,
--	-1 / 0,
--	0 / 0,
--	0 / 0
--], globalThis.notNaN = !0, globalThis.directNaN = 'falsy', globalThis.nanSubtraction = 'falsy', globalThis.nanDivision = 'falsy', globalThis.joined = 'Infinity' + globalThis.value, globalThis.matched = !0;
-+	-Infinity,
-+	NaN,
-+	NaN
-+], globalThis.notNaN = !0, globalThis.directNaN = 'falsy', globalThis.nanSubtraction = 'falsy', globalThis.nanDivision = 'falsy', globalThis.joined = [Infinity, '' + globalThis.value].join(''), 1 / 0) {
-+	case 1 / 0: globalThis.matched = !0;
-+}
 
 ```
 
@@ -15249,6 +15156,51 @@ console.log(effects.join(','));
 
 ```
 
+## `swc/issues/non-finite-number-method-call`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 470 vs reference 354 (no whitespaces: +116, formatted: +112)
+
+```js
+console.log(1.23.toFixed(-1));
+console.log(1.23.toFixed(-Infinity));
+console.log(Infinity.toFixed(-1));
+console.log(NaN.toFixed(-1));
+console.log(1.23.toFixed(-.9));
+console.log(1.23.toFixed(NaN));
+console.log(1.23.toExponential(-1));
+console.log(Infinity.toExponential(-1));
+console.log(NaN.toExponential(-1));
+console.log(1.23.toExponential(-.9));
+console.log(1.23.toExponential(NaN));
+console.log(1.23.toPrecision(-1));
+console.log(Infinity.toPrecision(-1));
+console.log(NaN.toPrecision(-1));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,14 +1 @@
+-console.log(1.23.toFixed(-1));
+-console.log(1.23.toFixed(-1 / 0));
+-console.log(1e400.toFixed(-1));
+-console.log((0 / 0).toFixed(-1));
+-console.log('1');
+-console.log('1');
+-console.log(1.23.toExponential(-1));
+-console.log('Infinity');
+-console.log('NaN');
+-console.log('1e+0');
+-console.log('1e+0');
+-console.log(1.23.toPrecision(-1));
+-console.log('Infinity');
+-console.log('NaN');
++console.log(1.23.toFixed(-1)), console.log(1.23.toFixed(-1e400)), console.log(1e400.toFixed(-1)), console.log(NaN.toFixed(-1)), console.log(1.23.toFixed(-.9)), console.log(1.23.toFixed(NaN)), console.log(1.23.toExponential(-1)), console.log(1e400.toExponential(-1)), console.log(NaN.toExponential(-1)), console.log(1.23.toExponential(-.9)), console.log(1.23.toExponential(NaN)), console.log(1.23.toPrecision(-1)), console.log(1e400.toPrecision(-1)), console.log(NaN.toPrecision(-1));
+
+```
+
 ## `swc/issues/6751/1`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -15348,51 +15300,6 @@ export default function A() {
 +export default function A() {
 +	console?.log?.(123), console?.log?.apply(console, arguments), console?.a.b?.c(console, arguments), console?.any(), console?.warn();
 +}
-
-```
-
-## `swc/issues/non-finite-number-method-call`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 482 vs reference 357 (no whitespaces: +125, formatted: +121)
-
-```js
-console.log(1.23.toFixed(-1));
-console.log(1.23.toFixed(-Infinity));
-console.log(Infinity.toFixed(-1));
-console.log(NaN.toFixed(-1));
-console.log(1.23.toFixed(-.9));
-console.log(1.23.toFixed(NaN));
-console.log(1.23.toExponential(-1));
-console.log(Infinity.toExponential(-1));
-console.log(NaN.toExponential(-1));
-console.log(1.23.toExponential(-.9));
-console.log(1.23.toExponential(NaN));
-console.log(1.23.toPrecision(-1));
-console.log(Infinity.toPrecision(-1));
-console.log(NaN.toPrecision(-1));
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,14 +1 @@
--console.log(1.23.toFixed(-1));
--console.log(1.23.toFixed(-1 / 0));
--console.log(Infinity.toFixed(-1));
--console.log((0 / 0).toFixed(-1));
--console.log('1');
--console.log('1');
--console.log(1.23.toExponential(-1));
--console.log('Infinity');
--console.log('NaN');
--console.log('1e+0');
--console.log('1e+0');
--console.log(1.23.toPrecision(-1));
--console.log('Infinity');
--console.log('NaN');
-+console.log(1.23.toFixed(-1)), console.log(1.23.toFixed(-Infinity)), console.log(Infinity.toFixed(-1)), console.log(NaN.toFixed(-1)), console.log(1.23.toFixed(-.9)), console.log(1.23.toFixed(NaN)), console.log(1.23.toExponential(-1)), console.log(Infinity.toExponential(-1)), console.log(NaN.toExponential(-1)), console.log(1.23.toExponential(-.9)), console.log(1.23.toExponential(NaN)), console.log(1.23.toPrecision(-1)), console.log(Infinity.toPrecision(-1)), console.log(NaN.toPrecision(-1));
 
 ```
 
@@ -16095,6 +16002,50 @@ logger.plain('plain function');
 
 ```
 
+## `swc/issues/12198`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 528 vs reference 343 (no whitespaces: +185, formatted: +185)
+
+```js
+console.log(2.5.toExponential(0), 3.5.toExponential(0), (-2.5).toExponential(0));
+console.log((-0).toExponential(), (-0).toExponential(2));
+console.log(2.5.toExponential(), 1.25.toExponential(1));
+console.log(3.4.toExponential(0), 112356e-9.toExponential(4));
+try {
+	console.log(1.23.toExponential(-1));
+} catch (error) {
+	console.log(error.name);
+}
+console.log(NaN.toExponential(-1), Infinity.toExponential(1e3));
+console.log(5e-324.toExponential(20));
+console.log(14305643464300736e-93.toExponential(20));
+console.log(.09999999999999999.toExponential(2));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,13 +1,7 @@
+-console.log('3e+0', '4e+0', '-3e+0');
+-console.log('0e+0', '0.00e+0');
+-console.log('2.5e+0', '1.3e+0');
+-console.log('3e+0', '1.1236e-4');
++console.log(2.5.toExponential(0), 3.5.toExponential(0), (-2.5).toExponential(0)), console.log((-0).toExponential(), (-0).toExponential(2)), console.log(2.5.toExponential(), 1.25.toExponential(1)), console.log(3.4.toExponential(0), 112356e-9.toExponential(4));
+ try {
+ 	console.log(1.23.toExponential(-1));
+ } catch (error) {
+ 	console.log(error.name);
+ }
+-console.log('NaN', 'Infinity');
+-console.log('4.94065645841246544177e-324');
+-console.log('1.43056434643007362685e-77');
+-console.log('1.00e-1');
++console.log(NaN.toExponential(-1), 1e400.toExponential(1e3)), console.log(5e-324.toExponential(20)), console.log(14305643464300736e-93.toExponential(20)), console.log(.09999999999999999.toExponential(2));
+
+```
+
 ## `swc/projects/react/9`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -16179,57 +16130,13 @@ function lazyInitializer(payload) {
 
 ```
 
-## `swc/issues/12198`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 531 vs reference 343 (no whitespaces: +188, formatted: +188)
-
-```js
-console.log(2.5.toExponential(0), 3.5.toExponential(0), (-2.5).toExponential(0));
-console.log((-0).toExponential(), (-0).toExponential(2));
-console.log(2.5.toExponential(), 1.25.toExponential(1));
-console.log(3.4.toExponential(0), 112356e-9.toExponential(4));
-try {
-	console.log(1.23.toExponential(-1));
-} catch (error) {
-	console.log(error.name);
-}
-console.log(NaN.toExponential(-1), Infinity.toExponential(1e3));
-console.log(5e-324.toExponential(20));
-console.log(14305643464300736e-93.toExponential(20));
-console.log(.09999999999999999.toExponential(2));
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,13 +1,7 @@
--console.log('3e+0', '4e+0', '-3e+0');
--console.log('0e+0', '0.00e+0');
--console.log('2.5e+0', '1.3e+0');
--console.log('3e+0', '1.1236e-4');
-+console.log(2.5.toExponential(0), 3.5.toExponential(0), (-2.5).toExponential(0)), console.log((-0).toExponential(), (-0).toExponential(2)), console.log(2.5.toExponential(), 1.25.toExponential(1)), console.log(3.4.toExponential(0), 112356e-9.toExponential(4));
- try {
- 	console.log(1.23.toExponential(-1));
- } catch (error) {
- 	console.log(error.name);
- }
--console.log('NaN', 'Infinity');
--console.log('4.94065645841246544177e-324');
--console.log('1.43056434643007362685e-77');
--console.log('1.00e-1');
-+console.log(NaN.toExponential(-1), Infinity.toExponential(1e3)), console.log(5e-324.toExponential(20)), console.log(14305643464300736e-93.toExponential(20)), console.log(.09999999999999999.toExponential(2));
-
-```
-
 ## `swc/issues/12197`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 318 vs reference 127 (no whitespaces: +191, formatted: +191)
+- size: oxc 315 vs reference 127 (no whitespaces: +188, formatted: +188)
 
 ```js
-console.log(1e-101.toPrecision(3), (-1e-101).toPrecision(3), 6e-101.toPrecision(3), 0 .toPrecision(3), (-0).toPrecision(3), 1e-99.toPrecision(3), 1.4623645086558605e-99.toPrecision(1), 5.496459179970342e-98.toPrecision(1), 1.4998451314547293e-97.toPrecision(1), 1e-50.toPrecision(3), Infinity.toPrecision(3), (0 / 0).toPrecision(3));
+console.log(1e-101.toPrecision(3), (-1e-101).toPrecision(3), 6e-101.toPrecision(3), 0 .toPrecision(3), (-0).toPrecision(3), 1e-99.toPrecision(3), 1.4623645086558605e-99.toPrecision(1), 5.496459179970342e-98.toPrecision(1), 1.4998451314547293e-97.toPrecision(1), 1e-50.toPrecision(3), 1e400.toPrecision(3), (0 / 0).toPrecision(3));
 
 ```
 
@@ -16238,7 +16145,7 @@ console.log(1e-101.toPrecision(3), (-1e-101).toPrecision(3), 6e-101.toPrecision(
 +++ oxc
 @@ -1 +1 @@
 -console.log('1.00e-101', '-1.00e-101', '6.00e-101', '0.00', '0.00', '1.00e-99', '1e-99', '5e-98', '1e-97', '1.00e-50', 'Infinity', 'NaN');
-+console.log(1e-101.toPrecision(3), (-1e-101).toPrecision(3), 6e-101.toPrecision(3), 0 .toPrecision(3), (-0).toPrecision(3), 1e-99.toPrecision(3), 1.4623645086558605e-99.toPrecision(1), 5.496459179970342e-98.toPrecision(1), 1.4998451314547293e-97.toPrecision(1), 1e-50.toPrecision(3), Infinity.toPrecision(3), NaN.toPrecision(3));
++console.log(1e-101.toPrecision(3), (-1e-101).toPrecision(3), 6e-101.toPrecision(3), 0 .toPrecision(3), (-0).toPrecision(3), 1e-99.toPrecision(3), 1.4623645086558605e-99.toPrecision(1), 5.496459179970342e-98.toPrecision(1), 1.4998451314547293e-97.toPrecision(1), 1e-50.toPrecision(3), 1e400.toPrecision(3), NaN.toPrecision(3));
 
 ```
 
@@ -17333,7 +17240,7 @@ console.log(cls);
 ## `swc/issues/numeric-property-key`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `2 iterations`
-- size: oxc 532 vs reference 175 (no whitespaces: +357, formatted: +461)
+- size: oxc 524 vs reference 175 (no whitespaces: +349, formatted: +455)
 
 ```js
 console.log([
@@ -17394,11 +17301,11 @@ console.log([
 +	{
 +		Infinity: 'correct',
 +		inf: 'wrong'
-+	}[Infinity],
++	}[1e400],
 +	{
 +		'-Infinity': 'correct',
 +		'-inf': 'wrong'
-+	}[-Infinity],
++	}[-1e400],
 +	{
 +		0: 'correct',
 +		'-0': 'wrong'
