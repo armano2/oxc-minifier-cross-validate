@@ -1,6 +1,6 @@
 # terser / differs — Output differs at equal length
 
-Fixtures: 104
+Fixtures: 101
 
 [← terser](README.md) · [← all families](../README.md)
 
@@ -1795,42 +1795,6 @@ console.log(c);
 
 ```
 
-## `terser/if_return/issue_2747`
-
-- tags: `sequences`, `remove unused`
-
-```js
-'use strict';
-function f(baz) {
-	if (baz === 0) {
-		return null;
-	}
-	let r;
-	if (baz > 2) {
-		r = 4;
-	} else {
-		r = 5;
-	}
-	return r;
-}
-console.log(f(0), f(1), f(3));
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,6 +1,6 @@
- 'use strict';
- function f(baz) {
--	if (0 === baz) return null;
-+	if (baz === 0) return null;
- 	let r;
- 	return r = baz > 2 ? 4 : 5, r;
- }
-
-```
-
 ## `terser/inline/do_not_repeat_when_variable_larger_than_inlined_node`
 
 - tags: `mangle`, `mangle top level`, `keep function names`, `keep class names`, `join vars`
@@ -1967,147 +1931,6 @@ function total() {
 -		return t + r + u;
 +	return function n(e, t, r) {
 +		return e + t + r;
- 	};
- }
-
-```
-
-## `terser/issue_1431/level_one`
-
-- tags: `mangle`, `keep function names`, `keep class names`
-
-```js
-function f(x) {
-	return function() {
-		function n(a) {
-			return a * a;
-		}
-		return x(n);
-	};
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,8 +1,8 @@
--function f(r) {
-+function f(e) {
- 	return function() {
--		function n(r) {
--			return r * r;
-+		function n(e) {
-+			return e * e;
- 		}
--		return r(n);
-+		return e(n);
- 	};
- }
-
-```
-
-## `terser/issue_1431/level_three`
-
-- tags: `mangle`, `keep function names`, `keep class names`
-
-```js
-function f(x) {
-	return function() {
-		function r(a) {
-			return a * a;
-		}
-		return [function() {
-			function t(a) {
-				return a * a;
-			}
-			return t;
-		}, function() {
-			function n(a) {
-				return a * a;
-			}
-			return x(n);
-		}];
-	};
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,18 +1,18 @@
--function f(u) {
-+function f(e) {
- 	return function() {
--		function r(u) {
--			return u * u;
-+		function r(e) {
-+			return e * e;
- 		}
- 		return [function() {
--			function t(u) {
--				return u * u;
-+			function t(e) {
-+				return e * e;
- 			}
- 			return t;
- 		}, function() {
--			function n(u) {
--				return u * u;
-+			function n(e) {
-+				return e * e;
- 			}
--			return u(n);
-+			return e(n);
- 		}];
- 	};
- }
-
-```
-
-## `terser/issue_1431/level_two`
-
-- tags: `mangle`, `keep function names`, `keep class names`
-
-```js
-function f(x) {
-	return function() {
-		function r(a) {
-			return a * a;
-		}
-		return function() {
-			function n(a) {
-				return a * a;
-			}
-			return x(n);
-		};
-	};
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,13 +1,13 @@
--function f(t) {
-+function f(e) {
- 	return function() {
--		function r(t) {
--			return t * t;
-+		function r(e) {
-+			return e * e;
- 		}
- 		return function() {
--			function n(t) {
--				return t * t;
-+			function n(e) {
-+				return e * e;
- 			}
--			return t(n);
-+			return e(n);
- 		};
  	};
  }
 
@@ -2294,94 +2117,6 @@ console.log(o);
  	})();
  }
  console.log(o);
-
-```
-
-## `terser/issue_1833/iife_for`
-
-- tags: `join vars`, `remove unused`
-
-```js
-function f() {
-	function g() {
-		L: for (;;) break L;
-	}
-	g();
-}
-f();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,5 +1,7 @@
--!(function() {
--	!(function() {
-+function f() {
-+	function g() {
- 		L: for (;;) break L;
--	})();
--})();
-+	}
-+	g();
-+}
-+f();
-
-```
-
-## `terser/issue_1833/iife_for_in`
-
-- tags: `join vars`, `remove unused`
-
-```js
-function f() {
-	function g() {
-		L: for (var a in x) break L;
-	}
-	g();
-}
-f();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,5 +1,7 @@
--!(function() {
--	!(function() {
-+function f() {
-+	function g() {
- 		L: for (var a in x) break L;
--	})();
--})();
-+	}
-+	g();
-+}
-+f();
-
-```
-
-## `terser/issue_1833/label_do`
-
-
-```js
-L: do {
-	continue L;
-} while (0);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,3 +1,3 @@
--L: do {
-+L: do
- 	continue L;
--} while (0);
-+while (0);
 
 ```
 
@@ -2605,18 +2340,17 @@ function foo() {
 
 ```
 
-## `terser/labels/labels_5`
+## `terser/labels/labels_10`
 
 - tags: `sequences`
 
 ```js
-while (foo) {
-	if (bar) break;
-	console.log('foo');
-}
 out: while (foo) {
-	if (bar) break out;
-	console.log('foo');
+	x();
+	y();
+	break out;
+	z();
+	k();
 }
 
 ```
@@ -2624,17 +2358,13 @@ out: while (foo) {
 ```diff
 --- reference
 +++ oxc
-@@ -1,8 +1,5 @@
+@@ -1,5 +1,4 @@
 -while (foo) {
--	if (bar) break;
--	console.log('foo');
--}
--while (foo) {
--	if (bar) break;
-+for (; foo && !bar;) console.log('foo');
-+out: for (; foo;) {
-+	if (bar) break out;
- 	console.log('foo');
+-	x();
+-	y();
++for (; foo;) {
++	x(), y();
+ 	break;
  }
 
 ```
@@ -3040,6 +2770,31 @@ new bar().d();
 
 ```
 
+## `terser/reduce_vars/duplicate_lambda_defun_name_1`
+
+- tags: `join vars`
+
+```js
+console.log((function f(a) {
+	function f() {}
+	return f.length;
+})());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,3 +1,3 @@
+-console.log(function f() {
+-	return (function() {}).length;
+-}());
++console.log((function(a) {
++	return function() {}.length;
++})());
+
+```
+
 ## `terser/reduce_vars/inner_var_for_1`
 
 - tags: `join vars`
@@ -3074,6 +2829,77 @@ function f() {
 -	x(1, b, 3, d, e);
 +	x(a, b, c, d, e);
  }
+
+```
+
+## `terser/reduce_vars/issue_3113_1`
+
+- tags: `join vars`
+
+```js
+var c = 0;
+(function() {
+	function f() {
+		while (g());
+	}
+	var a = f();
+	function g() {
+		a && a[c++];
+	}
+	g(a = 1);
+})();
+console.log(c);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,7 +1,7 @@
+ var c = 0;
+ (function() {
+ 	var a = function() {
+-		while (g());
++		for (; g(););
+ 	}();
+ 	function g() {
+ 		a && a[c++];
+
+```
+
+## `terser/reduce_vars/issue_3113_2`
+
+- tags: `join vars`
+
+```js
+var c = 0;
+(function() {
+	function f() {
+		while (g());
+	}
+	var a = f();
+	function g() {
+		a && a[c++];
+	}
+	a = 1;
+	g();
+})();
+console.log(c);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,7 +1,7 @@
+ var c = 0;
+ (function() {
+ 	var a = function() {
+-		while (g());
++		for (; g(););
+ 	}();
+ 	function g() {
+ 		a && a[c++];
 
 ```
 
@@ -3281,6 +3107,28 @@ var cr = 'a\n\rb';
 +var interpolation = 'a\n${b';
 +var lf = 'a\n\nb';
 +var cr = 'a\n\rb';
+
+```
+
+## `terser/switch/if_else7`
+
+
+```js
+switch (foo) {
+	case 'bar':
+		break;
+		bar();
+	default: other();
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1 +1 @@
+-'bar' === foo || other();
++foo === 'bar' || other();
 
 ```
 

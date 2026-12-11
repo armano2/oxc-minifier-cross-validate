@@ -1,6 +1,6 @@
 # uglify / whitespace — Output longer after whitespace removal
 
-Fixtures: 19
+Fixtures: 20
 
 [← uglify](README.md) · [← all families](../README.md)
 
@@ -102,85 +102,6 @@ console.log(function foo() {
 -	return o;
 +	return bar;
  }()());
-
-```
-
-## `uglify/issue-1034/non_hoisted_function_after_return`
-
-- tags: `join vars`, `sequences`, `remove unused`
-
-```js
-function foo(x) {
-	if (x) {
-		return bar();
-		not_called1();
-	} else {
-		return baz();
-		not_called2();
-	}
-	function bar() {
-		return 7;
-	}
-	return not_reached;
-	function UnusedFunction() {}
-	function baz() {
-		return 8;
-	}
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,5 +1,5 @@
- function foo(x) {
--	return (x ? bar : baz)();
-+	return x ? bar() : baz();
- 	function bar() {
- 		return 7;
- 	}
-
-```
-
-## `uglify/issue-1034/non_hoisted_function_after_return_strict`
-
-- tags: `join vars`, `sequences`, `remove unused`
-
-```js
-'use strict';
-function foo(x) {
-	if (x) {
-		return bar();
-		not_called1();
-	} else {
-		return baz();
-		not_called2();
-	}
-	function bar() {
-		return 7;
-	}
-	return not_reached;
-	function UnusedFunction() {}
-	function baz() {
-		return 8;
-	}
-}
-console.log(foo(0), foo(1));
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,6 +1,6 @@
- 'use strict';
- function foo(x) {
--	return (x ? bar : baz)();
-+	return x ? bar() : baz();
- 	function bar() {
- 		return 7;
- 	}
 
 ```
 
@@ -315,6 +236,33 @@ new A().f();
  };
  function h(d) {
  	console.log(d);
+
+```
+
+## `uglify/loops/issue_2740_3`
+
+- tags: `remove unused`
+
+```js
+L1: for (var x = 0; x < 3; x++) {
+	L2: for (var y = 0; y < 2; y++) {
+		break L1;
+	}
+}
+console.log(x, y);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,2 @@
+-L1: for (var x = 0; x < 3; x++) {
+-	var y = 0;
+-	if (y < 2) break L1;
+-}
++L1: for (var x = 0; x < 3; x++) for (var y = 0; y < 2; y++) break L1;
+ console.log(x, y);
 
 ```
 
@@ -489,6 +437,24 @@ ${typeof A}`);
 
 ```
 
+## `uglify/templates/issue_5125_3`
+
+
+```js
+console.log(`PASS\n${typeof A}`);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,2 +1,2 @@
+ console.log(`PASS
+-` + typeof A);
++${typeof A}`);
+
+```
+
 ## `uglify/templates/issue_5125_4`
 
 
@@ -496,6 +462,25 @@ ${typeof A}`);
 console.log(`PASS
 
 ${typeof A}`);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,3 +1,3 @@
+ console.log(`PASS
+ 
+-` + typeof A);
++${typeof A}`);
+
+```
+
+## `uglify/templates/issue_5125_5`
+
+
+```js
+console.log(`PASS\n\n${typeof A}`);
 
 ```
 

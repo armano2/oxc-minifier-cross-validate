@@ -1,80 +1,13 @@
 # pass-1 / larger — Output longer than expected (possible missing optimization)
 
-Fixtures: 11
+Fixtures: 9
 
 [← pass-1](README.md) · [← all families](../README.md)
-
-## `pass-1/3`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `1 iteration`
-- size: oxc 45 vs reference 40 (no whitespaces: +5, formatted: +7)
-
-```js
-(() => {
-	let x;
-	console.log('undefined' + ('?ts=' + Date.now()));
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1 +1 @@
--console.log('undefined?ts=' + Date.now());
-+console.log('undefined' + ('?ts=' + Date.now()));
-
-```
-
-## `pass-1/issues/6407/1`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `1 iteration`
-- size: oxc 293 vs reference 282 (no whitespaces: +11, formatted: +6)
-
-```js
-export default class Demo {
-	static encode(value) {
-		const ranges = [];
-		let range = [];
-		let retrString = A.encode(value);
-		let bitField = '';
-		value.forEach((curValue, i) => {
-			bitField += B.encode(curValue);
-			range.push(i);
-			ranges.push(range);
-		});
-		retrString += '.';
-		retrString += C.encode(ranges);
-		return retrString;
-	}
-}
-console.log(Deno.encode());
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -2,10 +2,8 @@
- 	static encode(value) {
- 		let ranges = [], range = [], retrString = A.encode(value), bitField = '';
- 		return value.forEach((curValue, i) => {
--			bitField += B.encode(curValue);
--			range.push(i);
--			ranges.push(range);
--		}), retrString += '.', retrString += C.encode(ranges);
-+			bitField += B.encode(curValue), range.push(i), ranges.push(range);
-+		}), retrString += '.', retrString += C.encode(ranges), retrString;
- 	}
- }
- console.log(Deno.encode());
-
-```
 
 ## `pass-1/joda/1`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `1 iteration`
-- size: oxc 334 vs reference 322 (no whitespaces: +12, formatted: +18)
+- size: oxc 327 vs reference 322 (no whitespaces: +5, formatted: +9)
 
 ```js
 'use strict';
@@ -100,7 +33,7 @@ console.log(Deno.encode());
 ```diff
 --- reference
 +++ oxc
-@@ -1,10 +1,13 @@
+@@ -1,10 +1,12 @@
  'use strict';
  (self.webpackChunk_N_E = self.webpackChunk_N_E || []).push([[715], { 
 -/***/ 3266: /***/ function(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
@@ -112,10 +45,9 @@ console.log(Deno.encode());
  	var isInit = !1;
 -	isInit || (isInit = !0);
 -} }]);
-+	function init() {
++	(function() {
 +		isInit ||= !0;
-+	}
-+	init();
++	})();
 +}) }]);
 
 ```
@@ -231,7 +163,7 @@ console.log('Greeting:', (function(value) {
 ## `pass-1/compute/1`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `1 iteration`
-- size: oxc 129 vs reference 47 (no whitespaces: +82, formatted: +127)
+- size: oxc 127 vs reference 47 (no whitespaces: +80, formatted: +124)
 
 ```js
 function f() {
@@ -260,7 +192,7 @@ console.log(f().toString(16));
 +++ oxc
 @@ -1,2 +1,10 @@
 -var b;
--console.log((b = 1588444911).toString(16));
+-console.log((b = 0x5eadbeef).toString(16));
 +function f() {
 +	var a = [
 +		94,
@@ -268,9 +200,49 @@ console.log(f().toString(16));
 +		190,
 +		239
 +	], b = 0;
-+	return b |= a[0], b <<= 8, b |= a[1], b <<= 8, b |= a[2], b <<= 8, b |= a[3], b;
++	return b |= a[0], b <<= 8, b |= a[1], b <<= 8, b |= a[2], b <<= 8, b |= a[3];
 +}
 +console.log(f().toString(16));
+
+```
+
+## `pass-1/9/1`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `1 iteration`
+- size: oxc 153 vs reference 33 (no whitespaces: +120, formatted: +154)
+
+```js
+function outer() {
+	function inner(value) {
+		function closure() {
+			return value;
+		}
+		return function() {
+			return closure();
+		};
+	}
+	return inner('Hello');
+}
+console.log('Greeting:', outer()());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1 +1,11 @@
+-console.log('Greeting:', 'Hello');
++function outer() {
++	return function(value) {
++		function closure() {
++			return value;
++		}
++		return function() {
++			return closure();
++		};
++	}('Hello');
++}
++console.log('Greeting:', outer()());
 
 ```
 
@@ -295,47 +267,6 @@ console.log(f().toString(16));
 +	var baselinePx = 4, faderWidth = 12 * baselinePx, faderHeight = 60 * baselinePx, trackWidth = faderWidth / 3;
 +	faderHeight - faderWidth, (faderWidth - trackWidth) / 2;
 +})();
-
-```
-
-## `pass-1/9/1`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `1 iteration`
-- size: oxc 164 vs reference 33 (no whitespaces: +131, formatted: +167)
-
-```js
-function outer() {
-	function inner(value) {
-		function closure() {
-			return value;
-		}
-		return function() {
-			return closure();
-		};
-	}
-	return inner('Hello');
-}
-console.log('Greeting:', outer()());
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1 +1,12 @@
--console.log('Greeting:', 'Hello');
-+function outer() {
-+	function inner(value) {
-+		function closure() {
-+			return value;
-+		}
-+		return function() {
-+			return closure();
-+		};
-+	}
-+	return inner('Hello');
-+}
-+console.log('Greeting:', outer()());
 
 ```
 

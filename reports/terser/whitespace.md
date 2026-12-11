@@ -1,6 +1,6 @@
 # terser / whitespace — Output longer after whitespace removal
 
-Fixtures: 8
+Fixtures: 9
 
 [← terser](README.md) · [← all families](../README.md)
 
@@ -185,6 +185,33 @@ p();
  }
  p();
  p();
+
+```
+
+## `terser/switch/if_else8`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+
+```js
+function test(foo) {
+	switch (foo) {
+		case 'bar': return 'PASS';
+		default: return 'FAIL';
+	}
+}
+console.log(test('bar'));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,4 +1,4 @@
+ function test(foo) {
+-	return 'bar' === foo ? 'PASS' : 'FAIL';
++	return foo === 'bar' ? 'PASS' : 'FAIL';
+ }
+ console.log(test('bar'));
 
 ```
 

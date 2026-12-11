@@ -1,6 +1,6 @@
 # terser / smaller — Output shorter than expected (possible over-optimization / bug)
 
-Fixtures: 430
+Fixtures: 455
 
 [← terser](README.md) · [← all families](../README.md)
 
@@ -303,6 +303,36 @@ console.log(a);
 
 ```
 
+## `terser/drop_unused/vardef_value`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 49 vs reference 50 (no whitespaces: -1, formatted: -2)
+
+```js
+function f() {
+	function g() {
+		return x();
+	}
+	var a = g();
+	return a(42);
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,5 @@
+ function f() {
+-	return (function() {
++	return function() {
+ 		return x();
+-	})()(42);
++	}()(42);
+ }
+
+```
+
 ## `terser/evaluate/unsafe_constant`
 
 - size: oxc 45 vs reference 46 (no whitespaces: -1, formatted: -1)
@@ -347,106 +377,87 @@ console.log(f(5));
 
 ```
 
-## `terser/if_return/issue_1317`
+## `terser/issue_1431/level_one`
 
-- size: oxc 76 vs reference 77 (no whitespaces: -1, formatted: -1)
-
-```js
-!(function(a) {
-	if (a) return;
-	let b = 1;
-	function g() {
-		return b;
-	}
-	console.log(g());
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,8 +1,8 @@
--!(function(a) {
-+(function(a) {
- 	if (a) return;
- 	let b = 1;
- 	function g() {
--		return b;
-+		return 1;
- 	}
- 	console.log(g());
- })();
-
-```
-
-## `terser/if_return/issue_1317_strict`
-
-- size: oxc 89 vs reference 90 (no whitespaces: -1, formatted: -1)
+- tags: `mangle`, `keep function names`, `keep class names`
+- size: oxc 69 vs reference 70 (no whitespaces: -1, formatted: -4)
 
 ```js
-'use strict';
-!(function(a) {
-	if (a) return;
-	let b = 1;
-	function g() {
-		return b;
-	}
-	console.log(g());
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,9 +1,9 @@
- 'use strict';
--!(function(a) {
-+(function(a) {
- 	if (a) return;
- 	let b = 1;
- 	function g() {
--		return b;
-+		return 1;
- 	}
- 	console.log(g());
- })();
-
-```
-
-## `terser/issue_1833/iife_while`
-
-- tags: `join vars`, `remove unused`
-- size: oxc 51 vs reference 52 (no whitespaces: -1, formatted: +2)
-
-```js
-function f() {
-	function g() {
-		L: while (1) break L;
-	}
-	g();
+function f(x) {
+	return function() {
+		function n(a) {
+			return a * a;
+		}
+		return x(n);
+	};
 }
-f();
 
 ```
 
 ```diff
 --- reference
 +++ oxc
-@@ -1,5 +1,7 @@
--!(function() {
--	!(function() {
--		L: while (1) break L;
--	})();
--})();
-+function f() {
-+	function g() {
-+		L: for (;;) break L;
-+	}
-+	g();
-+}
-+f();
+@@ -1,8 +1,7 @@
+-function f(r) {
++function f(e) {
+ 	return function() {
+-		function n(r) {
+-			return r * r;
+-		}
+-		return r(n);
++		return e(function n(e) {
++			return e * e;
++		});
+ 	};
+ }
+
+```
+
+## `terser/issue_1431/level_two`
+
+- tags: `mangle`, `keep function names`, `keep class names`
+- size: oxc 113 vs reference 114 (no whitespaces: -1, formatted: -5)
+
+```js
+function f(x) {
+	return function() {
+		function r(a) {
+			return a * a;
+		}
+		return function() {
+			function n(a) {
+				return a * a;
+			}
+			return x(n);
+		};
+	};
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,13 +1,12 @@
+-function f(t) {
++function f(e) {
+ 	return function() {
+-		function r(t) {
+-			return t * t;
++		function r(e) {
++			return e * e;
+ 		}
+ 		return function() {
+-			function n(t) {
+-				return t * t;
+-			}
+-			return t(n);
++			return e(function n(e) {
++				return e * e;
++			});
+ 		};
+ 	};
+ }
 
 ```
 
@@ -482,6 +493,34 @@ while (foo) {
 	x();
 	y();
 	continue;
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,4 +1 @@
+-while (foo) {
+-	x();
+-	y();
+-}
++for (; foo;) x(), y();
+
+```
+
+## `terser/labels/labels_9`
+
+- tags: `sequences`
+- size: oxc 18 vs reference 19 (no whitespaces: -1, formatted: -5)
+
+```js
+out: while (foo) {
+	x();
+	y();
+	continue out;
+	z();
+	k();
 }
 
 ```
@@ -1062,6 +1101,46 @@ main();
 -	var thing = baz();
 -	if (thing !== (thing = baz())) console.log('FAIL');
 -	else console.log('PASS');
+-})();
++main();
+
+```
+
+## `terser/reduce_vars/escape_local_sequence`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 136 vs reference 137 (no whitespaces: -1, formatted: +0)
+
+```js
+function main() {
+	var thing = baz();
+	if (thing !== (thing = baz())) console.log('PASS');
+	else console.log('FAIL');
+}
+function baz() {
+	function foo() {}
+	function bar() {}
+	return foo, bar;
+}
+main();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,8 +1,8 @@
++function main() {
++	var thing = baz();
++	thing === (thing = baz()) ? console.log('FAIL') : console.log('PASS');
++}
+ function baz() {
+ 	return function() {};
+ }
+-(function() {
+-	var thing = baz();
+-	if (thing !== (thing = baz())) console.log('PASS');
+-	else console.log('FAIL');
 -})();
 +main();
 
@@ -1839,6 +1918,39 @@ o.p = 1;
 
 ```
 
+## `terser/collapse_vars/issue_1631_3`
+
+- tags: `join vars`, `sequences`
+- size: oxc 84 vs reference 86 (no whitespaces: -2, formatted: -2)
+
+```js
+function g() {
+	var a = 0, b = 1;
+	function f() {
+		a = 2;
+		return 4;
+	}
+	var t = f();
+	b = a + t;
+	return b;
+}
+console.log(g());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,5 @@
+ function g() {
+-	var a = 0, b = 1, t = function f() {
++	var a = 0, b = 1, t = function() {
+ 		return a = 2, 4;
+ 	}();
+ 	return b = a + t;
+
+```
+
 ## `terser/collapse_vars/issue_27`
 
 - tags: `join vars`, `remove unused`
@@ -2306,6 +2418,34 @@ extract({
 
 ```
 
+## `terser/drop_unused/reassign_const`
+
+- tags: `join vars`, `sequences`, `remove unused`
+- size: oxc 51 vs reference 53 (no whitespaces: -2, formatted: -3)
+
+```js
+function f() {
+	const a = 1;
+	a = 2;
+	return a;
+}
+console.log(f());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,5 @@
+ function f() {
+ 	const a = 1;
+-	return a = 2, a;
++	return a = 2;
+ }
+ console.log(f());
+
+```
+
 ## `terser/functions/no_webkit`
 
 - size: oxc 30 vs reference 32 (no whitespaces: -2, formatted: -2)
@@ -2343,6 +2483,67 @@ console.log(function() {
 @@ -1 +1 @@
 -console.log((function() {}).a = 1);
 +console.log(function() {}.a = 1);
+
+```
+
+## `terser/issue_1431/level_three`
+
+- tags: `mangle`, `keep function names`, `keep class names`
+- size: oxc 159 vs reference 161 (no whitespaces: -2, formatted: -10)
+
+```js
+function f(x) {
+	return function() {
+		function r(a) {
+			return a * a;
+		}
+		return [function() {
+			function t(a) {
+				return a * a;
+			}
+			return t;
+		}, function() {
+			function n(a) {
+				return a * a;
+			}
+			return x(n);
+		}];
+	};
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,18 +1,16 @@
+-function f(u) {
++function f(e) {
+ 	return function() {
+-		function r(u) {
+-			return u * u;
++		function r(e) {
++			return e * e;
+ 		}
+ 		return [function() {
+-			function t(u) {
+-				return u * u;
+-			}
+-			return t;
++			return function t(e) {
++				return e * e;
++			};
+ 		}, function() {
+-			function n(u) {
+-				return u * u;
+-			}
+-			return u(n);
++			return e(function n(e) {
++				return e * e;
++			});
+ 		}];
+ 	};
+ }
 
 ```
 
@@ -2410,88 +2611,6 @@ console.log(a, b);
 -for (var a = 100, b = 10, L1 = 5; --L1 > 0;) if (--b, 0) var ignore = 0;
 +for (var a = 100, b = 10, L1 = 5; --L1 > 0;) if (--b, 0) var ignore;
  console.log(a, b);
-
-```
-
-## `terser/issue_1673/side_effects_catch`
-
-- tags: `join vars`, `remove unused`
-- size: oxc 73 vs reference 75 (no whitespaces: -2, formatted: -1)
-
-```js
-function f() {
-	function g() {
-		try {
-			throw 0;
-		} catch (e) {
-			console.log('PASS');
-		}
-	}
-	g();
-}
-f();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,10 +1,11 @@
- function f() {
--	(function() {
-+	function g() {
- 		try {
- 			throw 0;
--		} catch (e) {
-+		} catch {
- 			console.log('PASS');
- 		}
--	})();
-+	}
-+	g();
- }
- f();
-
-```
-
-## `terser/issue_1673/side_effects_finally`
-
-- tags: `join vars`, `remove unused`
-- size: oxc 78 vs reference 80 (no whitespaces: -2, formatted: -1)
-
-```js
-function f() {
-	function g() {
-		try {
-			x();
-		} catch (e) {} finally {
-			console.log('PASS');
-		}
-	}
-	g();
-}
-f();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,10 +1,11 @@
- function f() {
--	(function() {
-+	function g() {
- 		try {
- 			x();
--		} catch (e) {} finally {
-+		} catch {} finally {
- 			console.log('PASS');
- 		}
--	})();
-+	}
-+	g();
- }
- f();
 
 ```
 
@@ -2629,50 +2748,6 @@ pure(3 ? 4 : 5);
 
 ```
 
-## `terser/pure_getters/destructuring`
-
-- tags: `remove unused`, `pure getters`, `1 iteration`
-- size: oxc 222 vs reference 224 (no whitespaces: -2, formatted: +3)
-
-```js
-import declare from 'phantom';
-const declared = declare();
-const { a1, b1, c1 = 'c' } = declared;
-const { a2, b2, c2 = 'c' } = undeclared;
-const { a3, b3, c3 = 'c' } = window;
-function fn({ a, b, c = 'c', d }) {
-	console.log(d);
-}
-fn({
-	a: 'a',
-	get b() {
-		console.log('side effect of b');
-		return 'b';
-	}
-});
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,9 +1,8 @@
- import declare from 'phantom';
--const declared = declare();
--const { c1 = 'c' } = declared;
--const { c2 = 'c' } = undeclared;
--const { c3 = 'c' } = window;
--function fn({ c = 'c', d }) {
-+const { a1, b1, c1 = 'c' } = declare();
-+const { a2, b2, c2 = 'c' } = undeclared;
-+const { a3, b3, c3 = 'c' } = window;
-+function fn({ a, b, c = 'c', d }) {
- 	console.log(d);
- }
- fn({
-
-```
-
 ## `terser/pure_getters/set_immutable_1`
 
 - tags: `join vars`, `remove unused`
@@ -2724,6 +2799,43 @@ else console.log('PASS');
 +var a = 1;
 +a.foo += '';
 +a.foo ? console.log('FAIL') : console.log('PASS');
+
+```
+
+## `terser/reduce_vars/defun_label`
+
+- tags: `join vars`, `remove unused`, `2 iterations`
+- size: oxc 71 vs reference 73 (no whitespaces: -2, formatted: -2)
+
+```js
+!(function() {
+	function f(a) {
+		L: {
+			if (a) break L;
+			return 1;
+		}
+	}
+	console.log(f(2));
+})();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,8 +1,8 @@
+-!(function() {
+-	console.log((function(a) {
++(function() {
++	console.log(function(a) {
+ 		L: {
+-			if (2) break L;
++			if (a) break L;
+ 			return 1;
+ 		}
+-	})());
++	}(2));
+ })();
 
 ```
 
@@ -3546,6 +3658,31 @@ console.log((function(a) {
 
 ```
 
+## `terser/drop_unused/issue_1830_2`
+
+- tags: `remove unused`
+- size: oxc 59 vs reference 62 (no whitespaces: -3, formatted: -3)
+
+```js
+!(function() {
+	L: for (var a = 1, b = console.log(a); --a;) continue L;
+})();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,4 +1,3 @@
+-!(function() {
+-	var a = 1;
+-	L: for (console.log(a); --a;) continue L;
++(function() {
++	for (var a = 1, b = console.log(a); --a;) continue;
+ })();
+
+```
+
 ## `terser/evaluate/global_hasOwnProperty`
 
 - size: oxc 79 vs reference 82 (no whitespaces: -3, formatted: -3)
@@ -3839,6 +3976,76 @@ for (let tmp of test) {
 
 ```
 
+## `terser/issue_1673/side_effects_catch`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 72 vs reference 75 (no whitespaces: -3, formatted: -4)
+
+```js
+function f() {
+	function g() {
+		try {
+			throw 0;
+		} catch (e) {
+			console.log('PASS');
+		}
+	}
+	g();
+}
+f();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -2,7 +2,7 @@
+ 	(function() {
+ 		try {
+ 			throw 0;
+-		} catch (e) {
++		} catch {
+ 			console.log('PASS');
+ 		}
+ 	})();
+
+```
+
+## `terser/issue_1673/side_effects_finally`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 77 vs reference 80 (no whitespaces: -3, formatted: -4)
+
+```js
+function f() {
+	function g() {
+		try {
+			x();
+		} catch (e) {} finally {
+			console.log('PASS');
+		}
+	}
+	g();
+}
+f();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -2,7 +2,7 @@
+ 	(function() {
+ 		try {
+ 			x();
+-		} catch (e) {} finally {
++		} catch {} finally {
+ 			console.log('PASS');
+ 		}
+ 	})();
+
+```
+
 ## `terser/issue_1733/function_catch_catch`
 
 - tags: `mangle`, `keep function names`, `keep class names`
@@ -3877,13 +4084,13 @@ f();
 -		} catch (c) {
 -			var c = 3;
 -			console.log(c);
-+		} catch (e) {
-+			var e = 3;
-+			console.log(e);
++		} catch (o) {
++			var o = 3;
++			console.log(o);
  		}
  	}
 -	console.log(c);
-+	console.log(e);
++	console.log(o);
  }
  f();
 
@@ -3916,7 +4123,7 @@ f();
 ```diff
 --- reference
 +++ oxc
-@@ -2,14 +2,14 @@
+@@ -2,7 +2,7 @@
  function f() {
  	try {
  		throw 1;
@@ -3924,18 +4131,7 @@ f();
 +	} catch {
  		try {
  			throw 2;
--		} catch (o) {
--			var o = 3;
--			console.log(o);
-+		} catch (e) {
-+			var e = 3;
-+			console.log(e);
- 		}
- 	}
--	console.log(o);
-+	console.log(e);
- }
- f();
+ 		} catch (o) {
 
 ```
 
@@ -4324,13 +4520,13 @@ f();
 -		} catch (c) {
 -			var c = 3;
 -			console.log(c);
-+		} catch (e) {
-+			var e = 3;
-+			console.log(e);
++		} catch (o) {
++			var o = 3;
++			console.log(o);
  		}
  	}
 -	console.log(c);
-+	console.log(e);
++	console.log(o);
  }
  f();
 
@@ -4363,7 +4559,7 @@ f();
 ```diff
 --- reference
 +++ oxc
-@@ -2,14 +2,14 @@
+@@ -2,7 +2,7 @@
  function f() {
  	try {
  		throw 1;
@@ -4371,18 +4567,7 @@ f();
 +	} catch {
  		try {
  			throw 2;
--		} catch (o) {
--			var o = 3;
--			console.log(o);
-+		} catch (e) {
-+			var e = 3;
-+			console.log(e);
- 		}
- 	}
--	console.log(o);
-+	console.log(e);
- }
- f();
+ 		} catch (o) {
 
 ```
 
@@ -4808,6 +4993,37 @@ console.log(c);
  a[b++] = function() {
  	return 42;
  };
+
+```
+
+## `terser/dead_code/issue_2692`
+
+- size: oxc 70 vs reference 74 (no whitespaces: -4, formatted: -5)
+
+```js
+function f(a) {
+	return a = g;
+	function g() {
+		return a;
+	}
+}
+console.log(typeof f()());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,7 +1,6 @@
+ function f(a) {
+-	return a = g;
+-	function g() {
++	return a = function() {
+ 		return a;
+-	}
++	};
+ }
+ console.log(typeof f()());
 
 ```
 
@@ -5304,6 +5520,102 @@ function h() {
 
 ```
 
+## `terser/if_return/issue_1317`
+
+- size: oxc 73 vs reference 77 (no whitespaces: -4, formatted: -6)
+
+```js
+!(function(a) {
+	if (a) return;
+	let b = 1;
+	function g() {
+		return b;
+	}
+	console.log(g());
+})();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,8 +1,7 @@
+-!(function(a) {
++(function(a) {
+ 	if (a) return;
+ 	let b = 1;
+-	function g() {
+-		return b;
+-	}
+-	console.log(g());
++	console.log(function() {
++		return 1;
++	}());
+ })();
+
+```
+
+## `terser/if_return/issue_1317_strict`
+
+- size: oxc 86 vs reference 90 (no whitespaces: -4, formatted: -6)
+
+```js
+'use strict';
+!(function(a) {
+	if (a) return;
+	let b = 1;
+	function g() {
+		return b;
+	}
+	console.log(g());
+})();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,9 +1,8 @@
+ 'use strict';
+-!(function(a) {
++(function(a) {
+ 	if (a) return;
+ 	let b = 1;
+-	function g() {
+-		return b;
+-	}
+-	console.log(g());
++	console.log(function() {
++		return 1;
++	}());
+ })();
+
+```
+
+## `terser/issue_1833/label_do`
+
+- size: oxc 21 vs reference 25 (no whitespaces: -4, formatted: -9)
+
+```js
+L: do {
+	continue L;
+} while (0);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,3 +1,3 @@
+-L: do {
+-	continue L;
+-} while (0);
++do
++	continue;
++while (0);
+
+```
+
 ## `terser/issue_640/negate_iife_3`
 
 - tags: `sequences`
@@ -5351,38 +5663,6 @@ function h() {
 +	var arguments = arguments;
 +	console.log(9, arguments);
  })(5, 6, 7);
-
-```
-
-## `terser/issue_973/this_binding_side_effects`
-
-- size: oxc 151 vs reference 155 (no whitespaces: -4, formatted: -5)
-
-```js
-(function(foo) {
-	(0, foo)();
-	(0, foo.bar)();
-	(0, eval)('console.log(foo);');
-})();
-(function(foo) {
-	var eval = console;
-	(0, foo)();
-	(0, foo.bar)();
-	(0, eval)('console.log(foo);');
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -7,5 +7,5 @@
- 	var eval = console;
- 	foo();
- 	(0, foo.bar)();
--	(0, eval)('console.log(foo);');
-+	eval('console.log(foo);');
- })();
 
 ```
 
@@ -6097,6 +6377,72 @@ with(o) {
 
 ```
 
+## `terser/issue_1833/iife_for`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 46 vs reference 51 (no whitespaces: -5, formatted: -5)
+
+```js
+function f() {
+	function g() {
+		L: for (;;) break L;
+	}
+	g();
+}
+f();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,6 @@
+-!(function() {
+-	!(function() {
+-		L: for (;;) break L;
++function f() {
++	(function() {
++		for (;;) break;
+ 	})();
+-})();
++}
++f();
+
+```
+
+## `terser/issue_1833/iife_for_in`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 54 vs reference 59 (no whitespaces: -5, formatted: -5)
+
+```js
+function f() {
+	function g() {
+		L: for (var a in x) break L;
+	}
+	g();
+}
+f();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,6 @@
+-!(function() {
+-	!(function() {
+-		L: for (var a in x) break L;
++function f() {
++	(function() {
++		for (var a in x) break;
+ 	})();
+-})();
++}
++f();
+
+```
+
 ## `terser/issue_640/negate_iife_3_off`
 
 - tags: `sequences`
@@ -6210,6 +6556,54 @@ v.forEach(function(x) {
 +++ oxc
 @@ -1 +0,0 @@
 -(a) => b;
+
+```
+
+## `terser/pure_getters/destructuring`
+
+- tags: `remove unused`, `pure getters`, `1 iteration`
+- size: oxc 219 vs reference 224 (no whitespaces: -5, formatted: -1)
+
+```js
+import declare from 'phantom';
+const declared = declare();
+const { a1, b1, c1 = 'c' } = declared;
+const { a2, b2, c2 = 'c' } = undeclared;
+const { a3, b3, c3 = 'c' } = window;
+function fn({ a, b, c = 'c', d }) {
+	console.log(d);
+}
+fn({
+	a: 'a',
+	get b() {
+		console.log('side effect of b');
+		return 'b';
+	}
+});
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,12 +1,10 @@
+ import declare from 'phantom';
+-const declared = declare();
+-const { c1 = 'c' } = declared;
+-const { c2 = 'c' } = undeclared;
+-const { c3 = 'c' } = window;
+-function fn({ c = 'c', d }) {
++const { a1, b1, c1 = 'c' } = declare();
++const { a2, b2, c2 = 'c' } = undeclared;
++const { a3, b3, c3 = 'c' } = window;
++(function({ a, b, c = 'c', d }) {
+ 	console.log(d);
+-}
+-fn({
++})({
+ 	a: 'a',
+ 	get b() {
+ 		console.log('side effect of b');
 
 ```
 
@@ -6957,6 +7351,39 @@ function f(s) {
 +		return e;
  	}
  }
+
+```
+
+## `terser/issue_1833/iife_while`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 46 vs reference 52 (no whitespaces: -6, formatted: -6)
+
+```js
+function f() {
+	function g() {
+		L: while (1) break L;
+	}
+	g();
+}
+f();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,6 @@
+-!(function() {
+-	!(function() {
+-		L: while (1) break L;
++function f() {
++	(function() {
++		for (;;) break;
+ 	})();
+-})();
++}
++f();
 
 ```
 
@@ -8464,41 +8891,6 @@ x() && false && y();
 
 ```
 
-## `terser/export/issue_333`
-
-- tags: `join vars`
-- size: oxc 138 vs reference 146 (no whitespaces: -8, formatted: -8)
-
-```js
-function shortOut() {
-	return function() {};
-}
-var setToString = shortOut();
-var _setToString = setToString;
-export function baseRest() {
-	return _setToString();
-}
-export { _setToString };
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,7 +1,7 @@
--var setToString;
--var _setToString = function shortOut() {
-+function shortOut() {
- 	return function() {};
--}();
-+}
-+var _setToString = shortOut();
- export function baseRest() {
- 	return _setToString();
- }
-
-```
-
 ## `terser/functions/inline_0`
 
 - size: oxc 97 vs reference 105 (no whitespaces: -8, formatted: -12)
@@ -8578,6 +8970,166 @@ console.log(D);
 @@ -1 +1 @@
 -console.log('foo bar');
 +console.log(D);
+
+```
+
+## `terser/issue_1034/non_hoisted_function_after_return_2a`
+
+- tags: `join vars`, `sequences`, `remove unused`, `2 iterations`
+- size: oxc 54 vs reference 62 (no whitespaces: -8, formatted: -9)
+
+```js
+function foo(x) {
+	if (x) {
+		return bar(1);
+		var a = not_called(1);
+	} else {
+		return bar(2);
+		var b = not_called(2);
+	}
+	var c = bar(3);
+	function bar(x) {
+		return 7 - x;
+	}
+	function nope() {}
+	return b || c;
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,6 +1,5 @@
+ function foo(x) {
+-	return bar(x ? 1 : 2);
+-	function bar(x) {
++	return function(x) {
+ 		return 7 - x;
+-	}
++	}(x ? 1 : 2);
+ }
+
+```
+
+## `terser/issue_1034/non_hoisted_function_after_return_2a_strict`
+
+- tags: `join vars`, `sequences`, `remove unused`, `2 iterations`
+- size: oxc 94 vs reference 102 (no whitespaces: -8, formatted: -9)
+
+```js
+'use strict';
+function foo(x) {
+	if (x) {
+		return bar(1);
+		var a = not_called(1);
+	} else {
+		return bar(2);
+		var b = not_called(2);
+	}
+	var c = bar(3);
+	function bar(x) {
+		return 7 - x;
+	}
+	function nope() {}
+	return b || c;
+}
+console.log(foo(0), foo(1));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,8 +1,7 @@
+ 'use strict';
+ function foo(x) {
+-	return bar(x ? 1 : 2);
+-	function bar(x) {
++	return function(x) {
+ 		return 7 - x;
+-	}
++	}(x ? 1 : 2);
+ }
+ console.log(foo(0), foo(1));
+
+```
+
+## `terser/issue_1034/non_hoisted_function_after_return_2b`
+
+- tags: `join vars`, `sequences`, `remove unused`
+- size: oxc 54 vs reference 62 (no whitespaces: -8, formatted: -9)
+
+```js
+function foo(x) {
+	if (x) {
+		return bar(1);
+	} else {
+		return bar(2);
+		var b;
+	}
+	var c = bar(3);
+	function bar(x) {
+		return 7 - x;
+	}
+	return b || c;
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,6 +1,5 @@
+ function foo(x) {
+-	return bar(x ? 1 : 2);
+-	function bar(x) {
++	return function(x) {
+ 		return 7 - x;
+-	}
++	}(x ? 1 : 2);
+ }
+
+```
+
+## `terser/issue_1034/non_hoisted_function_after_return_2b_strict`
+
+- tags: `join vars`, `sequences`, `remove unused`
+- size: oxc 94 vs reference 102 (no whitespaces: -8, formatted: -9)
+
+```js
+'use strict';
+function foo(x) {
+	if (x) {
+		return bar(1);
+	} else {
+		return bar(2);
+		var b;
+	}
+	var c = bar(3);
+	function bar(x) {
+		return 7 - x;
+	}
+	return b || c;
+}
+console.log(foo(0), foo(1));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,8 +1,7 @@
+ 'use strict';
+ function foo(x) {
+-	return bar(x ? 1 : 2);
+-	function bar(x) {
++	return function(x) {
+ 		return 7 - x;
+-	}
++	}(x ? 1 : 2);
+ }
+ console.log(foo(0), foo(1));
 
 ```
 
@@ -8737,6 +9289,54 @@ var d = {
  };
  var d = {
  	get: 'foo',
+
+```
+
+## `terser/switch/if_else`
+
+- size: oxc 26 vs reference 34 (no whitespaces: -8, formatted: -7)
+
+```js
+switch (foo) {
+	case 'bar':
+		bar();
+		break;
+	default: other();
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,2 +1 @@
+-if ('bar' === foo) bar();
+-else other();
++foo === 'bar' ? bar() : other();
+
+```
+
+## `terser/switch/if_else3`
+
+- size: oxc 26 vs reference 34 (no whitespaces: -8, formatted: -7)
+
+```js
+switch (foo) {
+	default:
+		other();
+		break;
+	case 'bar': bar();
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,2 +1 @@
+-if ('bar' === foo) bar();
+-else other();
++foo === 'bar' ? bar() : other();
 
 ```
 
@@ -9273,6 +9873,37 @@ console.log((function(a) {
 
 ```
 
+## `terser/reduce_vars/issue_1670_6`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 57 vs reference 66 (no whitespaces: -9, formatted: -9)
+
+```js
+(function(a) {
+	switch (1) {
+		case a = 1:
+			console.log(a);
+			break;
+		default:
+			console.log(2);
+			break;
+	}
+})(1);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,4 +1,3 @@
+ (function(a) {
+-	if (1 === (a = 1)) console.log(a);
+-	else console.log(2);
++	(a = 1) == 1 ? console.log(a) : console.log(2);
+ })(1);
+
+```
+
 ## `terser/rename/function_iife_catch_ie8`
 
 - tags: `mangle`, `keep function names`, `keep class names`
@@ -9384,61 +10015,6 @@ function* foo() {
 -	plain();
 -})();
 +plain();
-
-```
-
-## `terser/collapse_vars/issue_2298`
-
-- tags: `join vars`, `remove unused`, `2 iterations`
-- size: oxc 142 vs reference 152 (no whitespaces: -10, formatted: -11)
-
-```js
-!(function() {
-	function f() {
-		var a = undefined;
-		var undefined = a++;
-		try {
-			!(function g(b) {
-				b[1] = 'foo';
-			})();
-			console.log('FAIL');
-		} catch (e) {
-			console.log('PASS');
-		}
-	}
-	f();
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,14 +1,14 @@
--!function() {
--	(function() {
--		var a = undefined;
--		var undefined = a++;
-+(function() {
-+	function f() {
-+		var a = undefined, undefined = a++;
- 		try {
--			!function() {
--				(void 0)[1] = 'foo';
--			}();
-+			(function(b) {
-+				b[1] = 'foo';
-+			})();
- 			console.log('FAIL');
--		} catch (e) {
-+		} catch {
- 			console.log('PASS');
- 		}
--	})();
--}();
-+	}
-+	f();
-+})();
 
 ```
 
@@ -9758,6 +10334,58 @@ console.log(a);
  	}
  }
  f();
+
+```
+
+## `terser/collapse_vars/issue_2298`
+
+- tags: `join vars`, `remove unused`, `2 iterations`
+- size: oxc 141 vs reference 152 (no whitespaces: -11, formatted: -14)
+
+```js
+!(function() {
+	function f() {
+		var a = undefined;
+		var undefined = a++;
+		try {
+			!(function g(b) {
+				b[1] = 'foo';
+			})();
+			console.log('FAIL');
+		} catch (e) {
+			console.log('PASS');
+		}
+	}
+	f();
+})();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,14 +1,13 @@
+-!function() {
++(function() {
+ 	(function() {
+-		var a = undefined;
+-		var undefined = a++;
++		var a = undefined, undefined = a++;
+ 		try {
+-			!function() {
+-				(void 0)[1] = 'foo';
+-			}();
++			(function(b) {
++				b[1] = 'foo';
++			})();
+ 			console.log('FAIL');
+-		} catch (e) {
++		} catch {
+ 			console.log('PASS');
+ 		}
+ 	})();
+-}();
++})();
 
 ```
 
@@ -10728,30 +11356,6 @@ test({});
 
 ```
 
-## `terser/drop_unused/issue_1830_1`
-
-- tags: `remove unused`
-- size: oxc 39 vs reference 53 (no whitespaces: -14, formatted: -15)
-
-```js
-!(function() {
-	L: for (var b = console.log(1); !1;) continue L;
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,3 +1,3 @@
--!(function() {
--	L: for (console.log(1); !1;) continue L;
-+(function() {
-+	L: var b = console.log(1);
- })();
-
-```
-
 ## `terser/harmony/class_name_can_be_preserved`
 
 - tags: `mangle`, `keep function names`, `keep class names`
@@ -10903,6 +11507,100 @@ function f() {
  	function g() {}
 -	return g(a, b, c);
  }
+
+```
+
+## `terser/issue_1034/non_hoisted_function_after_return`
+
+- tags: `join vars`, `sequences`, `remove unused`
+- size: oxc 71 vs reference 86 (no whitespaces: -15, formatted: -18)
+
+```js
+function foo(x) {
+	if (x) {
+		return bar();
+		not_called1();
+	} else {
+		return baz();
+		not_called2();
+	}
+	function bar() {
+		return 7;
+	}
+	return not_reached;
+	function UnusedFunction() {}
+	function baz() {
+		return 8;
+	}
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,9 +1,7 @@
+ function foo(x) {
+-	return x ? bar() : baz();
+-	function bar() {
++	return x ? function() {
+ 		return 7;
+-	}
+-	function baz() {
++	}() : function() {
+ 		return 8;
+-	}
++	}();
+ }
+
+```
+
+## `terser/issue_1034/non_hoisted_function_after_return_strict`
+
+- tags: `join vars`, `sequences`, `remove unused`
+- size: oxc 111 vs reference 126 (no whitespaces: -15, formatted: -18)
+
+```js
+'use strict';
+function foo(x) {
+	if (x) {
+		return bar();
+		not_called1();
+	} else {
+		return baz();
+		not_called2();
+	}
+	function bar() {
+		return 7;
+	}
+	return not_reached;
+	function UnusedFunction() {}
+	function baz() {
+		return 8;
+	}
+}
+console.log(foo(0), foo(1));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,11 +1,9 @@
+ 'use strict';
+ function foo(x) {
+-	return x ? bar() : baz();
+-	function bar() {
++	return x ? function() {
+ 		return 7;
+-	}
+-	function baz() {
++	}() : function() {
+ 		return 8;
+-	}
++	}();
+ }
+ console.log(foo(0), foo(1));
 
 ```
 
@@ -11333,6 +12031,81 @@ for (let i = 0; i < 3; i++) {
 
 ```
 
+## `terser/labels/labels_5`
+
+- tags: `sequences`
+- size: oxc 70 vs reference 86 (no whitespaces: -16, formatted: -26)
+
+```js
+while (foo) {
+	if (bar) break;
+	console.log('foo');
+}
+out: while (foo) {
+	if (bar) break out;
+	console.log('foo');
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,8 +1,2 @@
+-while (foo) {
+-	if (bar) break;
+-	console.log('foo');
+-}
+-while (foo) {
+-	if (bar) break;
+-	console.log('foo');
+-}
++for (; foo && !bar;) console.log('foo');
++for (; foo && !bar;) console.log('foo');
+
+```
+
+## `terser/reduce_vars/escape_local_conditional`
+
+- tags: `join vars`, `remove unused`
+- size: oxc 137 vs reference 153 (no whitespaces: -16, formatted: -20)
+
+```js
+function main() {
+	var thing = baz();
+	if (thing !== (thing = baz())) console.log('PASS');
+	else console.log('FAIL');
+}
+function baz(s) {
+	function foo() {}
+	function bar() {}
+	return s ? foo : bar;
+}
+main();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,8 +1,8 @@
++function main() {
++	var thing = baz();
++	thing === (thing = baz()) ? console.log('FAIL') : console.log('PASS');
++}
+ function baz(s) {
+-	return s ? function() {} : function() {};
++	return function() {};
+ }
+-(function() {
+-	var thing = baz();
+-	if (thing !== (thing = baz())) console.log('PASS');
+-	else console.log('FAIL');
+-})();
++main();
+
+```
+
 ## `terser/transform/condition_evaluate`
 
 - size: oxc 8 vs reference 24 (no whitespaces: -16, formatted: -21)
@@ -11419,7 +12192,7 @@ function f(undefined) {
 - size: oxc 0 vs reference 17 (no whitespaces: -17, formatted: -19)
 
 ```js
-(123456789 / 0).toString();
+(0x75bcd15 / 0).toString();
 (+'foo').toString();
 
 ```
@@ -11439,7 +12212,7 @@ function f(undefined) {
 
 ```js
 var Infinity, NaN;
-(123456789 / 0).toString();
+(0x75bcd15 / 0).toString();
 (+'foo').toString();
 
 ```
@@ -11587,43 +12360,6 @@ function g6() {
  }
  function g6() {
  	return g(), 'number';
-
-```
-
-## `terser/drop_unused/issue_1709`
-
-- tags: `remove unused`
-- size: oxc 102 vs reference 120 (no whitespaces: -18, formatted: -26)
-
-```js
-console.log((function x() {
-	var x = 1;
-	return x;
-})(), (function y() {
-	const y = 2;
-	return y;
-})(), (function z() {
-	function z() {}
-	return z;
-})());
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,9 +1,7 @@
- console.log((function() {
--	var x = 1;
--	return x;
-+	return 1;
- })(), (function() {
--	const y = 2;
--	return y;
-+	return 2;
- })(), (function() {
- 	function z() {}
- 	return z;
 
 ```
 
@@ -11910,6 +12646,44 @@ console.log(c);
 
 ```
 
+## `terser/if_return/issue_2747`
+
+- tags: `sequences`, `remove unused`
+- size: oxc 87 vs reference 107 (no whitespaces: -20, formatted: -25)
+
+```js
+'use strict';
+function f(baz) {
+	if (baz === 0) {
+		return null;
+	}
+	let r;
+	if (baz > 2) {
+		r = 4;
+	} else {
+		r = 5;
+	}
+	return r;
+}
+console.log(f(0), f(1), f(3));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,7 +1,5 @@
+ 'use strict';
+ function f(baz) {
+-	if (0 === baz) return null;
+-	let r;
+-	return r = baz > 2 ? 4 : 5, r;
++	return baz === 0 ? null : baz > 2 ? 4 : 5;
+ }
+ console.log(f(0), f(1), f(3));
+
+```
+
 ## `terser/template_string/template_strings`
 
 - size: oxc 28 vs reference 48 (no whitespaces: -20, formatted: -22)
@@ -11965,6 +12739,69 @@ function f() {
 -}
 -0;
 +function f() {}
+
+```
+
+## `terser/drop_unused/issue_1709`
+
+- tags: `remove unused`
+- size: oxc 99 vs reference 120 (no whitespaces: -21, formatted: -31)
+
+```js
+console.log((function x() {
+	var x = 1;
+	return x;
+})(), (function y() {
+	const y = 2;
+	return y;
+})(), (function z() {
+	function z() {}
+	return z;
+})());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,10 +1,7 @@
+ console.log((function() {
+-	var x = 1;
+-	return x;
++	return 1;
+ })(), (function() {
+-	const y = 2;
+-	return y;
++	return 2;
+ })(), (function() {
+-	function z() {}
+-	return z;
++	return function() {};
+ })());
+
+```
+
+## `terser/drop_unused/issue_1830_1`
+
+- tags: `remove unused`
+- size: oxc 31 vs reference 53 (no whitespaces: -22, formatted: -26)
+
+```js
+!(function() {
+	L: for (var b = console.log(1); !1;) continue L;
+})();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,3 +1,3 @@
+-!(function() {
+-	L: for (console.log(1); !1;) continue L;
++(function() {
++	console.log(1);
+ })();
 
 ```
 
@@ -12087,6 +12924,37 @@ define(function() {
  	function fn() {}
 -	if (fn()) return void fn();
  });
+
+```
+
+## `terser/export/issue_333`
+
+- tags: `join vars`
+- size: oxc 121 vs reference 146 (no whitespaces: -25, formatted: -26)
+
+```js
+function shortOut() {
+	return function() {};
+}
+var setToString = shortOut();
+var _setToString = setToString;
+export function baseRest() {
+	return _setToString();
+}
+export { _setToString };
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,4 @@
+-var setToString;
+-var _setToString = function shortOut() {
++var _setToString = function() {
+ 	return function() {};
+ }();
+ export function baseRest() {
 
 ```
 
@@ -12454,104 +13322,6 @@ console.log(c);
 
 ```
 
-## `terser/asm/asm_mixed`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 795 vs reference 825 (no whitespaces: -30, formatted: -56)
-
-```js
-function asm_GeometricMean(stdlib, foreign, buffer) {
-	'use asm';
-	var exp = stdlib.Math.exp;
-	var log = stdlib.Math.log;
-	var values = new stdlib.Float64Array(buffer);
-	function logSum(start, end) {
-		start = start | 0;
-		end = end | 0;
-		var sum = 0, p = 0, q = 0;
-		for (p = start << 3, q = end << 3; (p | 0) < (q | 0); p = p + 8 | 0) {
-			sum = sum + +log(values[p >> 3]);
-		}
-		return +sum;
-	}
-	function geometricMean(start, end) {
-		start = start | 0;
-		end = end | 0;
-		return +exp(+logSum(start, end) / +(end - start | 0));
-	}
-	return { geometricMean };
-}
-function no_asm_GeometricMean(stdlib, foreign, buffer) {
-	var exp = stdlib.Math.exp;
-	var log = stdlib.Math.log;
-	var values = new stdlib.Float64Array(buffer);
-	function logSum(start, end) {
-		start = start | 0;
-		end = end | 0;
-		var sum = 0, p = 0, q = 0;
-		for (p = start << 3, q = end << 3; (p | 0) < (q | 0); p = p + 8 | 0) {
-			sum = sum + +log(values[p >> 3]);
-		}
-		return +sum;
-	}
-	function geometricMean(start, end) {
-		start = start | 0;
-		end = end | 0;
-		return +exp(+logSum(start, end) / +(end - start | 0));
-	}
-	return { geometricMean };
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,34 +1,27 @@
- function asm_GeometricMean(stdlib, foreign, buffer) {
- 	'use asm';
--	var exp = stdlib.Math.exp;
--	var log = stdlib.Math.log;
--	var values = new stdlib.Float64Array(buffer);
-+	var exp = stdlib.Math.exp, log = stdlib.Math.log, values = new stdlib.Float64Array(buffer);
- 	function logSum(start, end) {
--		start = start | 0;
--		end = end | 0;
-+		start |= 0, end |= 0;
- 		var sum = 0, p = 0, q = 0;
--		for (p = start << 3, q = end << 3; (p | 0) < (q | 0); p = p + 8 | 0) {
--			sum = sum + +log(values[p >> 3]);
--		}
-+		for (p = start << 3, q = end << 3; (p | 0) < (q | 0); p = p + 8 | 0) sum += +log(values[p >> 3]);
- 		return +sum;
- 	}
- 	function geometricMean(start, end) {
--		start = start | 0;
--		end = end | 0;
--		return +exp(+logSum(start, end) / +(end - start | 0));
-+		return start |= 0, end |= 0, +exp(+logSum(start, end) / (end - start | 0));
- 	}
- 	return { geometricMean };
- }
- function no_asm_GeometricMean(stdlib, foreign, buffer) {
-+	var exp = stdlib.Math.exp, log = stdlib.Math.log, values = new stdlib.Float64Array(buffer);
- 	function logSum(start, end) {
- 		start |= 0, end |= 0;
- 		var sum = 0, p = 0, q = 0;
--		for (p = start << 3, q = end << 3; (0 | p) < (0 | q); p = p + 8 | 0) sum += +log(values[p >> 3]);
-+		for (p = start << 3, q = end << 3; (p | 0) < (q | 0); p = p + 8 | 0) sum += +log(values[p >> 3]);
- 		return +sum;
- 	}
- 	function geometricMean(start, end) {
--		return start |= 0, end |= 0, +exp(+logSum(start, end) / +(end - start | 0));
-+		return start |= 0, end |= 0, +exp(+logSum(start, end) / (end - start | 0));
- 	}
--	var exp = stdlib.Math.exp, log = stdlib.Math.log, values = new stdlib.Float64Array(buffer);
- 	return { geometricMean };
- }
-
-```
-
 ## `terser/loops/in_parenthesis_2`
 
 - size: oxc 0 vs reference 30 (no whitespaces: -30, formatted: -40)
@@ -12678,42 +13448,6 @@ fn(3);
 +	console.log(((e) => e + e)(x));
  })(1);
  fn(3);
-
-```
-
-## `terser/issue_1105/with_using_existing_variable_outside_scope`
-
-- tags: `remove unused`
-- size: oxc 67 vs reference 99 (no whitespaces: -32, formatted: -38)
-
-```js
-function f() {
-	var o = {};
-	var unused = {};
-	function foo() {
-		with(o) {
-			var foo = 'something';
-		}
-		doSomething(o);
-	}
-	foo();
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,8 +1,7 @@
- function f() {
- 	var o = {};
--	var unused = {};
- 	function foo() {
--		with(o) var foo = 'something';
-+		with(o) {}
- 		doSomething(o);
- 	}
- 	foo();
 
 ```
 
@@ -13146,6 +13880,45 @@ function f5() {
 
 ```
 
+## `terser/issue_1105/with_using_existing_variable_outside_scope`
+
+- tags: `remove unused`
+- size: oxc 62 vs reference 99 (no whitespaces: -37, formatted: -45)
+
+```js
+function f() {
+	var o = {};
+	var unused = {};
+	function foo() {
+		with(o) {
+			var foo = 'something';
+		}
+		doSomething(o);
+	}
+	foo();
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,9 +1,7 @@
+ function f() {
+ 	var o = {};
+-	var unused = {};
+-	function foo() {
+-		with(o) var foo = 'something';
++	(function() {
++		with(o) {}
+ 		doSomething(o);
+-	}
+-	foo();
++	})();
+ }
+
+```
+
 ## `terser/async/issue_3079_2`
 
 - size: oxc 0 vs reference 38 (no whitespaces: -38, formatted: -48)
@@ -13545,49 +14318,6 @@ foo === undefined || foo === null ? bar : foo;
 
 ```
 
-## `terser/yield/yield_as_identifier_outside_strict_mode`
-
-- size: oxc 158 vs reference 205 (no whitespaces: -47, formatted: -62)
-
-```js
-import yield from 'bar';
-yield = 123;
-while (true) {
-	yield: for (;;) break yield;
-	foo();
-}
-while (true) yield: for (;;) continue yield;
-function yield() {}
-function foo(...yield) {}
-try {
-	new Error('');
-} catch (yield) {}
-var yield = 'foo';
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,13 +1,7 @@
- import yield from 'bar';
- yield = 123;
--while (true) {
--	yield: for (;;) break yield;
--	foo();
--}
--while (true) yield: for (;;) continue yield;
-+for (;;) yield: for (;;) break yield;
-+for (;;) yield: for (;;) continue yield;
- function yield() {}
- function foo(...yield) {}
--try {
--	new Error('');
--} catch (yield) {}
- var yield = 'foo';
-
-```
-
 ## `terser/object/shorthand_properties`
 
 - size: oxc 0 vs reference 50 (no whitespaces: -50, formatted: -67)
@@ -13700,6 +14430,108 @@ class C {}
 -	let x;
 -	console.log(`undefined?ts=${Date.now()}`);
 -};
+
+```
+
+## `terser/asm/asm_mixed`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 769 vs reference 825 (no whitespaces: -56, formatted: -84)
+
+```js
+function asm_GeometricMean(stdlib, foreign, buffer) {
+	'use asm';
+	var exp = stdlib.Math.exp;
+	var log = stdlib.Math.log;
+	var values = new stdlib.Float64Array(buffer);
+	function logSum(start, end) {
+		start = start | 0;
+		end = end | 0;
+		var sum = 0, p = 0, q = 0;
+		for (p = start << 3, q = end << 3; (p | 0) < (q | 0); p = p + 8 | 0) {
+			sum = sum + +log(values[p >> 3]);
+		}
+		return +sum;
+	}
+	function geometricMean(start, end) {
+		start = start | 0;
+		end = end | 0;
+		return +exp(+logSum(start, end) / +(end - start | 0));
+	}
+	return { geometricMean };
+}
+function no_asm_GeometricMean(stdlib, foreign, buffer) {
+	var exp = stdlib.Math.exp;
+	var log = stdlib.Math.log;
+	var values = new stdlib.Float64Array(buffer);
+	function logSum(start, end) {
+		start = start | 0;
+		end = end | 0;
+		var sum = 0, p = 0, q = 0;
+		for (p = start << 3, q = end << 3; (p | 0) < (q | 0); p = p + 8 | 0) {
+			sum = sum + +log(values[p >> 3]);
+		}
+		return +sum;
+	}
+	function geometricMean(start, end) {
+		start = start | 0;
+		end = end | 0;
+		return +exp(+logSum(start, end) / +(end - start | 0));
+	}
+	return { geometricMean };
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,34 +1,25 @@
+ function asm_GeometricMean(stdlib, foreign, buffer) {
+ 	'use asm';
+-	var exp = stdlib.Math.exp;
+-	var log = stdlib.Math.log;
+-	var values = new stdlib.Float64Array(buffer);
++	var exp = stdlib.Math.exp, log = stdlib.Math.log, values = new stdlib.Float64Array(buffer);
+ 	function logSum(start, end) {
+-		start = start | 0;
+-		end = end | 0;
++		start |= 0, end |= 0;
+ 		var sum = 0, p = 0, q = 0;
+-		for (p = start << 3, q = end << 3; (p | 0) < (q | 0); p = p + 8 | 0) {
+-			sum = sum + +log(values[p >> 3]);
+-		}
++		for (p = start << 3, q = end << 3; (p | 0) < (q | 0); p = p + 8 | 0) sum += +log(values[p >> 3]);
+ 		return +sum;
+-	}
+-	function geometricMean(start, end) {
+-		start = start | 0;
+-		end = end | 0;
+-		return +exp(+logSum(start, end) / +(end - start | 0));
+ 	}
+-	return { geometricMean };
++	return { geometricMean: function(start, end) {
++		return start |= 0, end |= 0, +exp(+logSum(start, end) / (end - start | 0));
++	} };
+ }
+ function no_asm_GeometricMean(stdlib, foreign, buffer) {
++	var exp = stdlib.Math.exp, log = stdlib.Math.log, values = new stdlib.Float64Array(buffer);
+ 	function logSum(start, end) {
+ 		start |= 0, end |= 0;
+ 		var sum = 0, p = 0, q = 0;
+-		for (p = start << 3, q = end << 3; (0 | p) < (0 | q); p = p + 8 | 0) sum += +log(values[p >> 3]);
++		for (p = start << 3, q = end << 3; (p | 0) < (q | 0); p = p + 8 | 0) sum += +log(values[p >> 3]);
+ 		return +sum;
+ 	}
+-	function geometricMean(start, end) {
+-		return start |= 0, end |= 0, +exp(+logSum(start, end) / +(end - start | 0));
+-	}
+-	var exp = stdlib.Math.exp, log = stdlib.Math.log, values = new stdlib.Float64Array(buffer);
+-	return { geometricMean };
++	return { geometricMean: function(start, end) {
++		return start |= 0, end |= 0, +exp(+logSum(start, end) / (end - start | 0));
++	} };
+ }
 
 ```
 
@@ -13870,55 +14702,6 @@ if (3) {
 
 ```
 
-## `terser/issue_1105/check_drop_unused_in_peer_function`
-
-- tags: `remove unused`
-- size: oxc 110 vs reference 174 (no whitespaces: -64, formatted: -83)
-
-```js
-function outer() {
-	var o = {};
-	var unused = {};
-	function foo() {
-		function not_in_use() {
-			var nested_unused = 'foo';
-			return 24;
-		}
-		var unused = {};
-		with(o) {
-			var foo = 'something';
-		}
-		doSomething(o);
-	}
-	function bar() {
-		var unused = {};
-		doSomethingElse();
-	}
-	foo();
-	bar();
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,11 +1,7 @@
- function outer() {
- 	var o = {};
- 	function foo() {
--		function not_in_use() {
--			return 24;
--		}
--		var unused = {};
--		with(o) var foo = 'something';
-+		with(o) {}
- 		doSomething(o);
- 	}
- 	function bar() {
-
-```
-
 ## `terser/switch/beautify`
 
 - size: oxc 24 vs reference 89 (no whitespaces: -65, formatted: -82)
@@ -14028,6 +14811,107 @@ else (function(z) {
 -() => (b1, c1) => d;
 -(a) => b;
 -(a) => 'lel';
+
+```
+
+## `terser/yield/yield_as_identifier_outside_strict_mode`
+
+- size: oxc 134 vs reference 205 (no whitespaces: -71, formatted: -88)
+
+```js
+import yield from 'bar';
+yield = 123;
+while (true) {
+	yield: for (;;) break yield;
+	foo();
+}
+while (true) yield: for (;;) continue yield;
+function yield() {}
+function foo(...yield) {}
+try {
+	new Error('');
+} catch (yield) {}
+var yield = 'foo';
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,13 +1,7 @@
+ import yield from 'bar';
+ yield = 123;
+-while (true) {
+-	yield: for (;;) break yield;
+-	foo();
+-}
+-while (true) yield: for (;;) continue yield;
++for (;;) for (;;) break;
++for (;;) for (;;) continue;
+ function yield() {}
+ function foo(...yield) {}
+-try {
+-	new Error('');
+-} catch (yield) {}
+ var yield = 'foo';
+
+```
+
+## `terser/issue_1105/check_drop_unused_in_peer_function`
+
+- tags: `remove unused`
+- size: oxc 100 vs reference 174 (no whitespaces: -74, formatted: -97)
+
+```js
+function outer() {
+	var o = {};
+	var unused = {};
+	function foo() {
+		function not_in_use() {
+			var nested_unused = 'foo';
+			return 24;
+		}
+		var unused = {};
+		with(o) {
+			var foo = 'something';
+		}
+		doSomething(o);
+	}
+	function bar() {
+		var unused = {};
+		doSomethingElse();
+	}
+	foo();
+	bar();
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,16 +1,10 @@
+ function outer() {
+ 	var o = {};
+-	function foo() {
+-		function not_in_use() {
+-			return 24;
+-		}
+-		var unused = {};
+-		with(o) var foo = 'something';
++	(function() {
++		with(o) {}
+ 		doSomething(o);
+-	}
+-	function bar() {
++	})();
++	(function() {
+ 		doSomethingElse();
+-	}
+-	foo();
+-	bar();
++	})();
+ }
 
 ```
 

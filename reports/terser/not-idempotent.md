@@ -1,6 +1,6 @@
 # terser / not-idempotent — Not idempotent (re-compressing changes the output)
 
-Fixtures: 27
+Fixtures: 28
 
 [← terser](README.md) · [← all families](../README.md)
 
@@ -106,55 +106,6 @@ class Foo {
 
 ```
 
-## `terser/drop_unused/issue_1715_4`
-
-- tags: `remove unused`
-
-```js
-var a = 1;
-!(function a() {
-	a++;
-	try {
-		x();
-	} catch (a) {
-		var a;
-	}
-})();
-console.log(a);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,7 +1,8 @@
- var a = 1;
--!function() {
-+(function a() {
-+	a++;
- 	try {
- 		x();
- 	} catch (a) {}
--}();
-+})();
- console.log(a);
-
-```
-
-```diff
---- 1st-pass
-+++ 2nd-pass
-@@ -3,6 +3,6 @@
- 	a++;
- 	try {
- 		x();
--	} catch (a) {}
-+	} catch {}
- })();
- console.log(a);
-
-```
-
 ## `terser/evaluate/issue_1760_1`
 
 
@@ -211,7 +162,7 @@ console.log(a);
 	try {
 		throw 0;
 	} catch (Infinity) {
-		a = 123456789 / 0;
+		a = 0x75bcd15 / 0;
 	}
 	console.log(a);
 })();
@@ -229,7 +180,7 @@ console.log(a);
 -	} catch (Infinity) {
 -		a = 1 / 0;
 +	} catch {
-+		a = 123456789 / 0;
++		a = 0x75bcd15 / 0;
  	}
  	console.log(a);
 -}();
@@ -244,10 +195,96 @@ console.log(a);
  	try {
  		throw 0;
  	} catch {
--		a = 123456789 / 0;
+-		a = 0x75bcd15 / 0;
 +		a = 1e400;
  	}
  	console.log(a);
+ })();
+
+```
+
+## `terser/functions/issue_2647_2`
+
+- tags: `join vars`, `remove unused`
+
+```js
+(function() {
+	function foo(x) {
+		return x.toUpperCase();
+	}
+	console.log((() => foo('pass'))());
+})();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1 +1,6 @@
+-console.log('pass'.toUpperCase());
++(function() {
++	function foo(x) {
++		return x.toUpperCase();
++	}
++	console.log(foo('pass'));
++})();
+
+```
+
+```diff
+--- 1st-pass
++++ 2nd-pass
+@@ -1,6 +1,5 @@
+ (function() {
+-	function foo(x) {
++	console.log(function(x) {
+ 		return x.toUpperCase();
+-	}
+-	console.log(foo('pass'));
++	}('pass'));
+ })();
+
+```
+
+## `terser/functions/issue_2647_3`
+
+- tags: `join vars`, `remove unused`
+
+```js
+(function() {
+	function foo(x) {
+		return x.toUpperCase();
+	}
+	console.log((() => foo('pass'))());
+})();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1 +1,6 @@
+-console.log('pass'.toUpperCase());
++(function() {
++	function foo(x) {
++		return x.toUpperCase();
++	}
++	console.log(foo('pass'));
++})();
+
+```
+
+```diff
+--- 1st-pass
++++ 2nd-pass
+@@ -1,6 +1,5 @@
+ (function() {
+-	function foo(x) {
++	console.log(function(x) {
+ 		return x.toUpperCase();
+-	}
+-	console.log(foo('pass'));
++	}('pass'));
  })();
 
 ```

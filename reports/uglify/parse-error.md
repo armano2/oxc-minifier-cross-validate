@@ -1,6 +1,6 @@
 # uglify / parse-error — failed to parse
 
-Fixtures: 25
+Fixtures: 24
 
 [← uglify](README.md) · [← all families](../README.md)
 
@@ -251,15 +251,6 @@ var async = [ "PASS", 42 ];
 async.p = "FAIL";
 for (async of (null, async))
     console.log(async);
-
-```
-
-## `uglify/loops/for_await_of_regexp`
-
-- note: `for await` loops are only allowed within async functions and at the top levels of modules
-
-```js
-for await (var a of /foo/);
 
 ```
 

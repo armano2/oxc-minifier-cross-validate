@@ -1,84 +1,8 @@
 # swc / not-idempotent — Not idempotent (re-compressing changes the output)
 
-Fixtures: 4
+Fixtures: 3
 
 [← swc](README.md) · [← all families](../README.md)
-
-## `swc/issues/12214`
-
-- tags: `type:cjs`
-
-```js
-const __proto__ = 0;
-console.log(Object.keys({
-	__proto__: null,
-	a: 1
-}));
-console.log(Object.keys({
-	'__proto__': null,
-	b: 2
-}));
-console.log(Object.keys({ __proto__ }));
-console.log(Object.keys({ ['__proto__']: 1 }));
-console.log(Object.keys({ __proto__() {} }));
-console.log(Object.keys({
-	a: 1,
-	b: 2
-}));
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,7 +1,16 @@
- const __proto__ = 0;
--console.log(['a']);
--console.log(['b']);
--console.log(['__proto__']);
-+console.log(Object.keys({
-+	__proto__: null,
-+	a: 1
-+}));
-+console.log(Object.keys({
-+	'__proto__': null,
-+	b: 2
-+}));
-+console.log(Object.keys({ 0 }));
- console.log(Object.keys({ ['__proto__']: 1 }));
- console.log(Object.keys({ __proto__() {} }));
--console.log(['a', 'b']);
-+console.log(Object.keys({
-+	a: 1,
-+	b: 2
-+}));
-
-```
-
-```diff
---- 1st-pass
-+++ 2nd-pass
-@@ -1,16 +1 @@
--const __proto__ = 0;
--console.log(Object.keys({
--	__proto__: null,
--	a: 1
--}));
--console.log(Object.keys({
--	'__proto__': null,
--	b: 2
--}));
--console.log(Object.keys({ 0 }));
--console.log(Object.keys({ ['__proto__']: 1 }));
--console.log(Object.keys({ __proto__() {} }));
--console.log(Object.keys({
--	a: 1,
--	b: 2
--}));
-+<reparse failed: Expected `:` but found `}`>
-\ No newline at end of file
-
-```
 
 ## `swc/projects/jquery/13`
 
@@ -156,13 +80,11 @@ function internalRemoveData(elem, name, pvt) {
 ```diff
 --- reference
 +++ oxc
-@@ -5,16 +5,18 @@
- 		// If there is already no cache entry for this object, there is no
+@@ -6,15 +6,17 @@
  		// purpose in continuing
  		if (cache[id]) {
--			if (name && (thisCache = pvt ? cache[id] : cache[id].data)) {
+ 			if (name && (thisCache = pvt ? cache[id] : cache[id].data)) {
 -				for (i = 0, l = (name = jQuery.isArray(name) ? name.concat(jQuery.map(name, jQuery.camelCase)) : name in thisCache || (name = jQuery.camelCase(name)) in thisCache ? [name] : name.split(' ')).length; i < l; i++) delete thisCache[name[i]];
-+			if (name && (thisCache = pvt ? cache[id] : cache[id].data, thisCache)) {
 +				for (jQuery.isArray(name) ? name = name.concat(jQuery.map(name, jQuery.camelCase)) : 
 +				// try the string as a key before any manipulation
 +				(name in thisCache) ? name = [name] : 
@@ -187,7 +109,7 @@ function internalRemoveData(elem, name, pvt) {
 --- 1st-pass
 +++ 2nd-pass
 @@ -8,9 +8,7 @@
- 			if (name && (thisCache = pvt ? cache[id] : cache[id].data, thisCache)) {
+ 			if (name && (thisCache = pvt ? cache[id] : cache[id].data)) {
  				for (jQuery.isArray(name) ? name = name.concat(jQuery.map(name, jQuery.camelCase)) : 
  				// try the string as a key before any manipulation
 -				(name in thisCache) ? name = [name] : 
@@ -243,11 +165,12 @@ export const obj = { position: function() {
 ```diff
 --- reference
 +++ oxc
-@@ -7,7 +7,8 @@
+@@ -7,8 +7,8 @@
  		// Subtract parent offsets and element margins
  		// note: when an element has margin: auto the offsetLeft and marginLeft
  		// are the same in Safari causing offset.left to incorrectly be 0
--		return 'fixed' === jQuery.css(elem, 'position') ? offset = elem.getBoundingClientRect() : // Get *real* offsetParent
+-		return 'fixed' === jQuery.css(elem, 'position') ? offset = elem.getBoundingClientRect() : 
+-		// Get *real* offsetParent
 +		return jQuery.css(elem, 'position') === 'fixed' ? offset = elem.getBoundingClientRect() : 
 +		// Add offsetParent borders
  		(offsetParent = this.offsetParent(), offset = this.offset(), jQuery.nodeName(offsetParent[0], 'html') || (parentOffset = offsetParent.offset()), parentOffset.top += jQuery.css(offsetParent[0], 'borderTopWidth', !0), parentOffset.left += jQuery.css(offsetParent[0], 'borderLeftWidth', !0)), {

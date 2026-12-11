@@ -1,6 +1,6 @@
 # pass-1 / differs — Output differs at equal length
 
-Fixtures: 2
+Fixtures: 3
 
 [← pass-1](README.md) · [← all families](../README.md)
 
@@ -88,6 +88,48 @@ export function Nj(a) {
  			a.child.return = a, a = a.child;
  		}
  		if (!(2 & a.flags)) return a.stateNode;
+
+```
+
+## `pass-1/issues/6407/1`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `1 iteration`
+
+```js
+export default class Demo {
+	static encode(value) {
+		const ranges = [];
+		let range = [];
+		let retrString = A.encode(value);
+		let bitField = '';
+		value.forEach((curValue, i) => {
+			bitField += B.encode(curValue);
+			range.push(i);
+			ranges.push(range);
+		});
+		retrString += '.';
+		retrString += C.encode(ranges);
+		return retrString;
+	}
+}
+console.log(Deno.encode());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -2,9 +2,7 @@
+ 	static encode(value) {
+ 		let ranges = [], range = [], retrString = A.encode(value), bitField = '';
+ 		return value.forEach((curValue, i) => {
+-			bitField += B.encode(curValue);
+-			range.push(i);
+-			ranges.push(range);
++			bitField += B.encode(curValue), range.push(i), ranges.push(range);
+ 		}), retrString += '.', retrString += C.encode(ranges);
+ 	}
+ }
 
 ```
 

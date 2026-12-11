@@ -1,6 +1,6 @@
 # swc / differs — Output differs at equal length
 
-Fixtures: 55
+Fixtures: 57
 
 [← swc](README.md) · [← all families](../README.md)
 
@@ -92,6 +92,52 @@ export function someFn({ someVal, shouldBreak }) {
  			return 1;
  		default: return 0;
  	}
+
+```
+
+## `swc/issues/10885`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+
+```js
+import { useState } from 'react';
+import { getCondition, doSomething } from './utils';
+export default function useMeow() {
+	const [state, setState] = useState('init');
+	const onMeow = async () => {
+		switch (state) {
+			case 'init': {
+				const innerCondition = getCondition();
+				switch (innerCondition) {
+					case 'a': break;
+					case 'b': break;
+					default: await doSomething();
+				}
+				break;
+			}
+			default: {
+				await doSomething();
+				break;
+			}
+		}
+	};
+	return { onMeow };
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -3,7 +3,7 @@
+ export default function useMeow() {
+ 	let [state, setState] = useState('init');
+ 	return { onMeow: async () => {
+-		if ('init' === state) switch (getCondition()) {
++		if (state === 'init') switch (getCondition()) {
+ 			case 'a':
+ 			case 'b': break;
+ 			default: await doSomething();
 
 ```
 
@@ -387,39 +433,35 @@ optional({ false: 'optional' });
 
 ```
 
-## `swc/issues/12191/binding-control`
+## `swc/issues/12190`
 
-- tags: `type:cjs`, `drop debugger`, `join vars`, `sequences`, `remove unused`, `2 iterations`
+- tags: `type:cjs`, `drop debugger`, `join vars`, `sequences`, `remove unused`
 
 ```js
-function* values() {
-	try {
-		console.log('next');
-		yield 1;
-	} finally {
-		console.log('return');
-	}
+function deleteLocal() {
+	var local = 1;
+	return delete local;
 }
-let value;
-[value] = values();
-console.log(value);
+console.log(deleteLocal());
+console.log(delete undefined);
+__swc_delete_12190 = 1;
+console.log(delete __swc_delete_12190);
+console.log(typeof __swc_delete_12190);
 
 ```
 
 ```diff
 --- reference
 +++ oxc
-@@ -1,4 +1,3 @@
--let value;
- function* values() {
- 	try {
- 		console.log('next'), yield 1;
-@@ -6,4 +5,5 @@
- 		console.log('return');
- 	}
- }
-+let value;
- [value] = values(), console.log(value);
+@@ -1,4 +1,4 @@
+-function deleteLocal() {
+-	return !1;
+-}
+-console.log(deleteLocal()), console.log(!1), __swc_delete_12190 = 1, console.log(delete __swc_delete_12190), console.log(typeof __swc_delete_12190);
++console.log(function() {
++	var local = 1;
++	return delete local;
++}()), console.log(!1), __swc_delete_12190 = 1, console.log(delete __swc_delete_12190), console.log(typeof __swc_delete_12190);
 
 ```
 
@@ -464,56 +506,6 @@ console.log(value);
  	console.log(a, c);
 -})(1, 0, 3);
 +})(1, 2, 3);
-
-```
-
-## `swc/issues/12303`
-
-- tags: `type:cjs`, `drop debugger`, `join vars`, `sequences`, `remove unused`
-
-```js
-function* spreadGenerator(name) {
-	console.log(name);
-	yield 1;
-}
-Boolean(...spreadGenerator('call spread'));
-new Boolean(...spreadGenerator('new spread'));
-function g() {
-	console.log('ordinary');
-	return 1;
-}
-Boolean(g());
-function* throwingGenerator() {
-	console.log('throwing');
-	throw new Error('spread throw');
-}
-try {
-	Boolean(...throwingGenerator());
-} catch (error) {
-	console.log(error.message);
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,13 +1,14 @@
- function* spreadGenerator(name) {
- 	console.log(name), yield 1;
- }
-+Boolean(...spreadGenerator('call spread')), new Boolean(...spreadGenerator('new spread'));
- function g() {
- 	return console.log('ordinary'), 1;
- }
-+g();
- function* throwingGenerator() {
- 	throw console.log('throwing'), Error('spread throw');
- }
--Boolean(...spreadGenerator('call spread')), new Boolean(...spreadGenerator('new spread')), g();
- try {
- 	Boolean(...throwingGenerator());
- } catch (error) {
 
 ```
 
@@ -632,6 +624,48 @@ console.log(a + ((b ? 'c' : 'd') + 1));
 
 ```
 
+## `swc/issues/6407/1`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+
+```js
+export default class Demo {
+	static encode(value) {
+		const ranges = [];
+		let range = [];
+		let retrString = A.encode(value);
+		let bitField = '';
+		value.forEach((curValue, i) => {
+			bitField += B.encode(curValue);
+			range.push(i);
+			ranges.push(range);
+		});
+		retrString += '.';
+		retrString += C.encode(ranges);
+		return retrString;
+	}
+}
+console.log(Deno.encode());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -2,9 +2,7 @@
+ 	static encode(value) {
+ 		let ranges = [], range = [], retrString = A.encode(value), bitField = '';
+ 		return value.forEach((curValue, i) => {
+-			bitField += B.encode(curValue);
+-			range.push(i);
+-			ranges.push(range);
++			bitField += B.encode(curValue), range.push(i), ranges.push(range);
+ 		}), retrString += '.', retrString += C.encode(ranges);
+ 	}
+ }
+
+```
+
 ## `swc/issues/6422/2`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -732,6 +766,44 @@ console.log(a);
 -]);
 -console.log(a);
 +]), console.log(a);
+
+```
+
+## `swc/issues/7984`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+
+```js
+getInitialProps = (code) => {
+	let statusCode, message;
+	if (code) {
+		statusCode = code;
+	}
+	switch (statusCode) {
+		case 404:
+			message = '404';
+			break;
+		default: message = '500';
+	}
+	return {
+		statusCode,
+		message
+	};
+};
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,6 +1,6 @@
+ getInitialProps = (code) => {
+ 	let statusCode, message;
+-	return code && (statusCode = code), message = 404 === statusCode ? '404' : '500', {
++	return code && (statusCode = code), message = statusCode === 404 ? '404' : '500', {
+ 		statusCode,
+ 		message
+ 	};
 
 ```
 
