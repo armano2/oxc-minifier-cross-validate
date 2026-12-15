@@ -197,12 +197,8 @@ export { '42', "delete" as 'foo' } from "bar";
 ```diff
 --- reference
 +++ oxc
-@@ -0,0 +1,5 @@
-+(function() {
-+	return function() {
-+		console.log('test');
-+	};
-+})()()()()();
+@@ -0,0 +1 @@
++(console.log('test'), void 0)()()();
 
 ```
 
@@ -222,12 +218,8 @@ export { '42', "delete" as 'foo' } from "bar";
 ```diff
 --- reference
 +++ oxc
-@@ -0,0 +1,5 @@
-+(function() {
-+	return function() {
-+		console.log('test');
-+	};
-+})()();
+@@ -0,0 +1 @@
++console.log('test');
 
 ```
 

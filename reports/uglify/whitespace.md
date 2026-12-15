@@ -1,6 +1,6 @@
 # uglify / whitespace — Output longer after whitespace removal
 
-Fixtures: 20
+Fixtures: 16
 
 [← uglify](README.md) · [← all families](../README.md)
 
@@ -18,45 +18,6 @@ console.log(Number(-1148098955808013229n));
 @@ -1 +1 @@
 -console.log(+('' + -1148098955808013229n));
 +console.log(Number(-1148098955808013229n));
-
-```
-
-## `uglify/drop-unused/issue_1583`
-
-- tags: `join vars`, `remove unused`, `2 iterations`
-
-```js
-function m(t) {
-	(function(e) {
-		t = e();
-	})(function() {
-		return (function(a) {
-			return a;
-		})(function(a) {});
-	});
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,9 +1,9 @@
- function m(t) {
- 	(function(e) {
--		(function() {
--			return (function(a) {
--				return function(a) {};
--			})();
--		})();
--	})();
-+		t = e();
-+	})(function() {
-+		return (function(a) {
-+			return a;
-+		})(function(a) {});
-+	});
- }
 
 ```
 
@@ -121,121 +82,6 @@ console.log(String(x), Number(x), Boolean(x), String(), Number(), Boolean());
  var x = {};
 -console.log('' + x, +('' + x), !!x, '', 0, false);
 +console.log(String(x), Number(x), !!x, '', 0, !1);
-
-```
-
-## `uglify/keep_fargs/issue_2319_1`
-
-- tags: `join vars`, `remove unused`
-
-```js
-console.log(function(a) {
-	return a;
-}(!function() {
-	return this;
-}()));
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,5 +1,5 @@
--console.log(function() {
--	return !function() {
--		return this;
--	}();
--}());
-+console.log(function(a) {
-+	return a;
-+}(!function() {
-+	return this;
-+}()));
-
-```
-
-## `uglify/keep_fargs/issue_2319_3`
-
-- tags: `join vars`, `remove unused`
-
-```js
-'use strict';
-console.log(function(a) {
-	return a;
-}(!function() {
-	return this;
-}()));
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,6 +1,6 @@
- 'use strict';
--console.log(function() {
--	return !function() {
--		return this;
--	}();
--}());
-+console.log(function(a) {
-+	return a;
-+}(!function() {
-+	return this;
-+}()));
-
-```
-
-## `uglify/let/issue_4691`
-
-- tags: `sequences`
-
-```js
-'use strict';
-function A() {}
-A.prototype.f = function() {
-	if (!this) return;
-	let a = 'PA';
-	function g(b) {
-		h(a + b);
-	}
-	['SS'].forEach(function(c) {
-		g(c);
-	});
-};
-function h(d) {
-	console.log(d);
-}
-new A().f();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,15 +1,14 @@
- 'use strict';
- function A() {}
- A.prototype.f = function() {
--	if (this) {
--		let a = 'PA';
--		['SS'].forEach(function(c) {
--			g(c);
--		});
--		function g(b) {
--			h(a + b);
--		}
-+	if (!this) return;
-+	let a = 'PA';
-+	function g(b) {
-+		h('PA' + b);
- 	}
-+	['SS'].forEach(function(c) {
-+		g(c);
-+	});
- };
- function h(d) {
- 	console.log(d);
 
 ```
 

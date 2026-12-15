@@ -359,48 +359,6 @@ out.destructured = new DestructuredCtor(1, 2, 3);
 
 ```
 
-## `swc/issues/11684/nested-eval`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-
-```js
-class OuterEvalMutableClass {}
-out.OuterEvalMutableClass = OuterEvalMutableClass;
-function constructOuterClassAfterEval() {
-	eval('OuterEvalMutableClass = ExternalClass');
-	return new OuterEvalMutableClass(1, 2, 3);
-}
-out.constructOuterClassAfterEval = constructOuterClassAfterEval;
-function OuterEvalMutableFunction() {}
-out.OuterEvalMutableFunction = OuterEvalMutableFunction;
-function constructOuterFunctionAfterEval() {
-	eval('OuterEvalMutableFunction = ExternalFunction');
-	return new OuterEvalMutableFunction(1, 2, 3);
-}
-out.constructOuterFunctionAfterEval = constructOuterFunctionAfterEval;
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,9 +1,12 @@
- class OuterEvalMutableClass {}
-+out.OuterEvalMutableClass = OuterEvalMutableClass;
- function constructOuterClassAfterEval() {
- 	return eval('OuterEvalMutableClass = ExternalClass'), new OuterEvalMutableClass(1, 2, 3);
- }
-+out.constructOuterClassAfterEval = constructOuterClassAfterEval;
- function OuterEvalMutableFunction() {}
-+out.OuterEvalMutableFunction = OuterEvalMutableFunction;
- function constructOuterFunctionAfterEval() {
- 	return eval('OuterEvalMutableFunction = ExternalFunction'), new OuterEvalMutableFunction(1, 2, 3);
- }
--out.OuterEvalMutableClass = OuterEvalMutableClass, out.constructOuterClassAfterEval = constructOuterClassAfterEval, out.OuterEvalMutableFunction = OuterEvalMutableFunction, out.constructOuterFunctionAfterEval = constructOuterFunctionAfterEval;
-+out.constructOuterFunctionAfterEval = constructOuterFunctionAfterEval;
-
-```
-
 ## `swc/issues/12184/computed-members`
 
 
@@ -558,51 +516,6 @@ export const IndexPage = (value) => {
 @@ -1 +1 @@
 -export const IndexPage = (value) => 'loading' === value ? 1 : 'error' === value ? 2 : 3;
 +export const IndexPage = (value) => value === 'loading' ? 1 : value === 'error' ? 2 : 3;
-
-```
-
-## `swc/issues/4386/1`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-
-```js
-var application;
-(() => {
-	var __webpack_require__ = {};
-	(() => {
-		__webpack_require__.d = (exports, definition) => {};
-	})();
-	(() => {
-		__webpack_require__.o = (obj, prop) => {};
-	})();
-	(() => {
-		__webpack_require__.r = (exports) => {};
-	})();
-	var __webpack_exports__ = {};
-	__webpack_require__.r(__webpack_exports__);
-	__webpack_require__.d(__webpack_exports__, { 'bootstrap': () => bootstrap });
-	function bootstrap() {
-		alert();
-	}
-	application = __webpack_exports__;
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -3,8 +3,9 @@
- 	var __webpack_require__ = {};
- 	__webpack_require__.d = (exports, definition) => {}, __webpack_require__.o = (obj, prop) => {}, __webpack_require__.r = (exports) => {};
- 	var __webpack_exports__ = {};
-+	__webpack_require__.r(__webpack_exports__), __webpack_require__.d(__webpack_exports__, { bootstrap: () => bootstrap });
- 	function bootstrap() {
- 		alert();
- 	}
--	__webpack_require__.r(__webpack_exports__), __webpack_require__.d(__webpack_exports__, { bootstrap: () => bootstrap }), application = __webpack_exports__;
-+	application = __webpack_exports__;
- })();
 
 ```
 
@@ -987,6 +900,59 @@ test(globalThis.falseValue);
 
 ```
 
+## `swc/issues/react/hooks/5`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+
+```js
+const CONST_1 = 'const1';
+const CONST_2 = 'const2';
+function useHook1() {
+	const [v1, v1_set] = useState(undefined);
+	useEffect(() => {
+		if (GLOBALS.get(CONST_1) && GLOBALS.get(CONST_2)) {
+			v1_set(true);
+		} else {
+			v1_set(false);
+		}
+	}, []);
+	return v1;
+}
+function useHook2() {
+	const [a1, a1_set] = useState({});
+	useEffect(() => {
+		a1_set(JSON.parse(GLOBALS.get(CONST1) || '{}'));
+	}, []);
+	return a1;
+}
+export function HeaderCTA() {
+	const varB = useHook2();
+	const varA = useHook1();
+	// Loading...
+	if (varA === undefined) {
+		return null;
+	}
+	if (varA) {
+		return use(varB.field);
+	}
+	return pure();
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -10,5 +10,5 @@
+ 			GLOBALS.get('const1') && GLOBALS.get('const2') ? v1_set(!0) : v1_set(!1);
+ 		}, []), v1;
+ 	}();
+-	return void 0 === varA ? null : varA ? use(varB.field) : pure();
++	return varA === void 0 ? null : varA ? use(varB.field) : pure();
+ }
+
+```
+
 ## `swc/next/30498/1`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -1191,6 +1157,71 @@ export const obj = { set: function(elem, value, extra) {
  	var styles = extra && getStyles(elem);
 -	return setPositiveNumber(elem, value, extra ? augmentWidthOrHeight(elem, name, extra, jQuery.support.boxSizing && 'border-box' === jQuery.css(elem, 'boxSizing', !1, styles), styles) : 0);
 +	return setPositiveNumber(elem, value, extra ? augmentWidthOrHeight(elem, name, extra, jQuery.support.boxSizing && jQuery.css(elem, 'boxSizing', !1, styles) === 'border-box', styles) : 0);
+ } };
+
+```
+
+## `swc/projects/jquery/5`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+
+```js
+export const obj = { each: function(obj, callback, args) {
+	var value, i = 0, length = obj.length, isArray = isArraylike(obj);
+	if (args) {
+		if (isArray) {
+			for (; i < length; i++) {
+				value = callback.apply(obj[i], args);
+				if (value === false) {
+					break;
+				}
+			}
+		} else {
+			for (i in obj) {
+				value = callback.apply(obj[i], args);
+				if (value === false) {
+					break;
+				}
+			}
+		}
+	} else {
+		if (isArray) {
+			for (; i < length; i++) {
+				value = callback.call(obj[i], i, obj[i]);
+				if (value === false) {
+					break;
+				}
+			}
+		} else {
+			for (i in obj) {
+				value = callback.call(obj[i], i, obj[i]);
+				if (value === false) {
+					break;
+				}
+			}
+		}
+	}
+	return obj;
+} };
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,9 +1,9 @@
+ export const obj = { each: function(obj, callback, args) {
+ 	var i = 0, length = obj.length, isArray = isArraylike(obj);
+ 	if (args) {
+-		if (isArray) for (; i < length && !1 !== callback.apply(obj[i], args); i++);
+-		else for (i in obj) if (!1 === callback.apply(obj[i], args)) break;
+-	} else if (isArray) for (; i < length && !1 !== callback.call(obj[i], i, obj[i]); i++);
+-	else for (i in obj) if (!1 === callback.call(obj[i], i, obj[i])) break;
++		if (isArray) for (; i < length && callback.apply(obj[i], args) !== !1; i++);
++		else for (i in obj) if (callback.apply(obj[i], args) === !1) break;
++	} else if (isArray) for (; i < length && callback.call(obj[i], i, obj[i]) !== !1; i++);
++	else for (i in obj) if (callback.call(obj[i], i, obj[i]) === !1) break;
+ 	return obj;
  } };
 
 ```
@@ -1484,30 +1515,74 @@ export const E = { test: function(Y) {
 
 ```
 
-## `swc/projects/yui/12`
+## `swc/projects/yui/3`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
 
 ```js
-export const E = { test: function(cat, name, args) {
-	args = args || [];
-	var result, ua, test, cat_o = feature_tests[cat], feature = cat_o && cat_o[name];
-	if (!feature) {} else {
-		result = feature.result;
-		if (Y.Lang.isUndefined(result)) {
-			ua = feature.ua;
-			if (ua) {
-				result = Y.UA[ua];
+Y.Loader.prototype._rollup = function() {
+	var i, j, m, s, r = this.required, roll, info = this.moduleInfo, rolled, c, smod;
+	// find and cache rollup modules
+	if (this.dirty || !this.rollups) {
+		this.rollups = {};
+		for (i in info) {
+			if (info.hasOwnProperty(i)) {
+				m = this.getModule(i);
+				// if (m && m.rollup && m.supersedes) {
+				if (m && m.rollup) {
+					this.rollups[i] = m;
+				}
 			}
-			test = feature.test;
-			if (test && (!ua || result)) {
-				result = test.apply(Y, args);
-			}
-			feature.result = result;
 		}
 	}
-	return result;
-} };
+	// make as many passes as needed to pick up rollup rollups
+	for (;;) {
+		rolled = false;
+		// go through the rollup candidates
+		for (i in this.rollups) {
+			if (this.rollups.hasOwnProperty(i)) {
+				// there can be only one, unless forced
+				if (!r[i] && (!this.loaded[i] || this.forceMap[i])) {
+					m = this.getModule(i);
+					s = m.supersedes || [];
+					roll = false;
+					// @TODO remove continue
+					if (!m.rollup) {
+						continue;
+					}
+					c = 0;
+					// check the threshold
+					for (j = 0; j < s.length; j++) {
+						smod = info[s[j]];
+						// if the superseded module is loaded, we can't
+						// load the rollup unless it has been forced.
+						if (this.loaded[s[j]] && !this.forceMap[s[j]]) {
+							roll = false;
+							break;
+						} else if (r[s[j]] && m.type === smod.type) {
+							c++;
+							roll = c >= m.rollup;
+							if (roll) {
+								break;
+							}
+						}
+					}
+					if (roll) {
+						// add the rollup
+						r[i] = true;
+						rolled = true;
+						// expand the rollup's dependencies
+						this.getRequires(m);
+					}
+				}
+			}
+		}
+		// if we made it here w/o rolling up something, we are done
+		if (!rolled) {
+			break;
+		}
+	}
+};
 
 ```
 
@@ -1515,13 +1590,32 @@ export const E = { test: function(cat, name, args) {
 --- reference
 +++ oxc
 @@ -1,5 +1,5 @@
- export const E = { test: function(cat, name, args) {
--	args = args || [];
-+	args ||= [];
- 	var result, ua, test, cat_o = feature_tests[cat], feature = cat_o && cat_o[name];
--	return feature && (result = feature.result, Y.Lang.isUndefined(result) && ((ua = feature.ua) && (result = Y.UA[ua]), (test = feature.test) && (!ua || result) && (result = test.apply(Y, args)), feature.result = result)), result;
-+	return feature && (result = feature.result, Y.Lang.isUndefined(result) && (ua = feature.ua, ua && (result = Y.UA[ua]), test = feature.test, test && (!ua || result) && (result = test.apply(Y, args)), feature.result = result)), result;
- } };
+ Y.Loader.prototype._rollup = function() {
+-	var i, j, m, s, roll, rolled, c, smod, r = this.required, info = this.moduleInfo;
++	var i, j, m, s, r = this.required, roll, info = this.moduleInfo, rolled, c, smod;
+ 	// find and cache rollup modules
+ 	if (this.dirty || !this.rollups) for (i in this.rollups = {}, info) info.hasOwnProperty(i) && (m = this.getModule(i)) && m.rollup && (this.rollups[i] = m);
+ 	// make as many passes as needed to pick up rollup rollups
+@@ -7,16 +7,16 @@
+ 		// go through the rollup candidates
+ 		for (i in rolled = !1, this.rollups) if (this.rollups.hasOwnProperty(i) && !r[i] && (!this.loaded[i] || this.forceMap[i])) {
+ 			// @TODO remove continue
+-			if (s = (m = this.getModule(i)).supersedes || [], roll = !1, !m.rollup) continue;
++			if (m = this.getModule(i), s = m.supersedes || [], roll = !1, !m.rollup) continue;
+ 			// check the threshold
+-			for (j = 0, c = 0; j < s.length; j++) {
++			for (j = c = 0; j < s.length; j++) {
+ 				// if the superseded module is loaded, we can't
+ 				// load the rollup unless it has been forced.
+ 				if (smod = info[s[j]], this.loaded[s[j]] && !this.forceMap[s[j]]) {
+ 					roll = !1;
+ 					break;
+ 				}
+-				if (r[s[j]] && m.type === smod.type && (roll = ++c >= m.rollup)) break;
++				if (r[s[j]] && m.type === smod.type && (c++, roll = c >= m.rollup)) break;
+ 			}
+ 			roll && (r[i] = !0, rolled = !0, this.getRequires(m));
+ 		}
 
 ```
 

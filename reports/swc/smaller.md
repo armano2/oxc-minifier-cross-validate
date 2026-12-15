@@ -1,6 +1,6 @@
 # swc / smaller — Output shorter than expected (possible over-optimization / bug)
 
-Fixtures: 157
+Fixtures: 164
 
 [← swc](README.md) · [← all families](../README.md)
 
@@ -33,6 +33,73 @@ console.log(x);
  const x = 'abc';
 -console.log(x);
 +console.log('abc');
+
+```
+
+## `swc/issues/11684/bindings`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 616 vs reference 617 (no whitespaces: -1, formatted: +6)
+
+```js
+const FunctionBinding = function(value) {
+	this.value = value;
+};
+out.FunctionBinding = FunctionBinding;
+out.functionBinding = new FunctionBinding(1, 2, 3);
+let ClassBinding = class {
+	constructor(value) {
+		this.value = value;
+	}
+};
+out.ClassBinding = ClassBinding;
+out.classBinding = new ClassBinding(1, 2, 3);
+let AssignedFunction;
+AssignedFunction = function(first, second) {
+	this.first = first;
+	this.second = second;
+};
+out.AssignedFunction = AssignedFunction;
+out.assignedFunction = new AssignedFunction(1, 2, 3, 4);
+let AssignedClass;
+AssignedClass = class {
+	constructor(first, second) {
+		this.first = first;
+		this.second = second;
+	}
+};
+out.AssignedClass = AssignedClass;
+out.assignedClass = new AssignedClass(1, 2, 3, 4);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,17 +1,18 @@
+-let AssignedFunction, AssignedClass;
+ const FunctionBinding = function(value) {
+ 	this.value = value;
+ };
+-out.FunctionBinding = FunctionBinding, out.functionBinding = new FunctionBinding(1);
++out.FunctionBinding = FunctionBinding, out.functionBinding = new FunctionBinding(1, 2, 3);
+ let ClassBinding = class {
+ 	constructor(value) {
+ 		this.value = value;
+ 	}
+ };
+-out.ClassBinding = ClassBinding, out.classBinding = new ClassBinding(1), AssignedFunction = function(first, second) {
++out.ClassBinding = ClassBinding, out.classBinding = new ClassBinding(1, 2, 3);
++let AssignedFunction = function(first, second) {
+ 	this.first = first, this.second = second;
+-}, out.AssignedFunction = AssignedFunction, out.assignedFunction = new AssignedFunction(1, 2), AssignedClass = class {
++}, AssignedClass;
++out.AssignedFunction = AssignedFunction, out.assignedFunction = new AssignedFunction(1, 2, 3, 4), AssignedClass = class {
+ 	constructor(first, second) {
+ 		this.first = first, this.second = second;
+ 	}
+-}, out.AssignedClass = AssignedClass, out.assignedClass = new AssignedClass(1, 2);
++}, out.AssignedClass = AssignedClass, out.assignedClass = new AssignedClass(1, 2, 3, 4);
 
 ```
 
@@ -326,39 +393,6 @@ obj = unknown(), obj && obj.__esModule;
 
 ```
 
-## `swc/issues/6791/1`
-
-- tags: `mangle`, `mangle top level`, `keep function names`, `keep class names`, `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 85 vs reference 87 (no whitespaces: -2, formatted: -4)
-
-```js
-import { test } from 'test';
-var Test;
-(function(Test) {
-	Test['Hello'] = 'World!';
-})(Test || (Test = {}));
-test(Test['Hello']);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,6 +1,5 @@
--var o;
--import { test as l } from 'test';
--!function(o) {
--	o.Hello = 'World!';
--}(o || (o = {}));
--l(o.Hello);
-+import { test as e } from 'test';
-+var t;
-+(function(e) {
-+	e.Hello = 'World!';
-+})(t ||= {}), e(t.Hello);
-
-```
-
 ## `swc/issues/6837/2`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -394,6 +428,32 @@ export class Class2 extends Class1 {
  				console.log(var1);
  			});
  		};
+
+```
+
+## `swc/issues/7287/1`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 38 vs reference 40 (no whitespaces: -2, formatted: -2)
+
+```js
+(function() {
+	const r = f();
+	console.log(r);
+	function f() {
+		console.log('REQUIRE');
+		return 1;
+	}
+})();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1 +1 @@
+-console.log((console.log('REQUIRE'), 1));
++console.log('REQUIRE'), console.log(1);
 
 ```
 
@@ -476,7 +536,7 @@ do {
 ## `swc/next/feeback-plotly/1`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 178 vs reference 180 (no whitespaces: -2, formatted: -2)
+- size: oxc 178 vs reference 180 (no whitespaces: -2, formatted: -3)
 
 ```js
 export function log2(v) {
@@ -505,7 +565,7 @@ export function log2(v) {
 -	var r, shift;
 -	return r = (v > 65535) << 4, v >>>= r, shift = (v > 255) << 3, v >>>= shift, r |= shift, shift = (v > 15) << 2, v >>>= shift, r |= shift, shift = (v > 3) << 1, v >>>= shift, (r |= shift) | v >> 1;
 +	var r = (v > 65535) << 4, shift;
-+	return v >>>= r, shift = (v > 255) << 3, v >>>= shift, r |= shift, shift = (v > 15) << 2, v >>>= shift, r |= shift, shift = (v > 3) << 1, v >>>= shift, r |= shift, r | v >> 1;
++	return v >>>= r, shift = (v > 255) << 3, v >>>= shift, r |= shift, shift = (v > 15) << 2, v >>>= shift, r |= shift, shift = (v > 3) << 1, v >>>= shift, (r |= shift) | v >> 1;
  }
 
 ```
@@ -642,57 +702,6 @@ console.log(f());
 -}
 -console.log(f());
 +}());
-
-```
-
-## `swc/issues/12303`
-
-- tags: `type:cjs`, `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 350 vs reference 353 (no whitespaces: -3, formatted: -4)
-
-```js
-function* spreadGenerator(name) {
-	console.log(name);
-	yield 1;
-}
-Boolean(...spreadGenerator('call spread'));
-new Boolean(...spreadGenerator('new spread'));
-function g() {
-	console.log('ordinary');
-	return 1;
-}
-Boolean(g());
-function* throwingGenerator() {
-	console.log('throwing');
-	throw new Error('spread throw');
-}
-try {
-	Boolean(...throwingGenerator());
-} catch (error) {
-	console.log(error.message);
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,13 +1,12 @@
- function* spreadGenerator(name) {
- 	console.log(name), yield 1;
- }
--function g() {
-+Boolean(...spreadGenerator('call spread')), new Boolean(...spreadGenerator('new spread')), function() {
- 	return console.log('ordinary'), 1;
--}
-+}();
- function* throwingGenerator() {
- 	throw console.log('throwing'), Error('spread throw');
- }
--Boolean(...spreadGenerator('call spread')), new Boolean(...spreadGenerator('new spread')), g();
- try {
- 	Boolean(...throwingGenerator());
- } catch (error) {
 
 ```
 
@@ -953,38 +962,18 @@ out.classSpread = new ClassSpread(...values, 1);
 ```diff
 --- reference
 +++ oxc
-@@ -1,22 +1,27 @@
- function FunctionArguments() {
- 	this.count = arguments.length;
- }
-+out.FunctionArguments = FunctionArguments, out.functionArguments = new FunctionArguments(1, 2, 3);
- function FunctionLexicalArguments() {
- 	this.count = arguments.length;
- }
-+out.FunctionLexicalArguments = FunctionLexicalArguments, out.functionLexicalArguments = new FunctionLexicalArguments(1, 2, 3);
- function FunctionDefaultArguments(value = arguments[1]) {
- 	this.value = value;
- }
-+out.FunctionDefaultArguments = FunctionDefaultArguments, out.functionDefaultArguments = new FunctionDefaultArguments(void 0, 'fallback', 'extra');
+@@ -10,8 +10,8 @@
  function FunctionEval() {
  	eval('this.count = arguments.length');
  }
 -function FunctionRest(...values1) {
 -	this.count = values1.length;
-+out.FunctionEval = FunctionEval, out.functionEval = new FunctionEval(1, 2, 3);
 +function FunctionRest(...values) {
 +	this.count = values.length;
  }
-+out.FunctionRest = FunctionRest, out.functionRest = new FunctionRest(1, 2, 3);
  function FunctionSpread(value) {
  	this.value = value;
- }
--out.FunctionArguments = FunctionArguments, out.functionArguments = new FunctionArguments(1, 2, 3), out.FunctionLexicalArguments = FunctionLexicalArguments, out.functionLexicalArguments = new FunctionLexicalArguments(1, 2, 3), out.FunctionDefaultArguments = FunctionDefaultArguments, out.functionDefaultArguments = new FunctionDefaultArguments(void 0, 'fallback', 'extra'), out.FunctionEval = FunctionEval, out.functionEval = new FunctionEval(1, 2, 3), out.FunctionRest = FunctionRest, out.functionRest = new FunctionRest(1, 2, 3), out.FunctionSpread = FunctionSpread, out.functionSpread = new FunctionSpread(...values, 1);
-+out.FunctionSpread = FunctionSpread, out.functionSpread = new FunctionSpread(...values, 1);
- class ClassArguments {
- 	constructor() {
- 		this.count = arguments.length;
-@@ -42,8 +47,8 @@
+@@ -42,8 +42,8 @@
  }
  out.ClassEval = ClassEval, out.classEval = new ClassEval(1, 2, 3);
  class ClassRest {
@@ -1127,6 +1116,47 @@ expect(getFoo2()).toBe(42);
 
 ```
 
+## `swc/projects/yui/12`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 326 vs reference 330 (no whitespaces: -4, formatted: -6)
+
+```js
+export const E = { test: function(cat, name, args) {
+	args = args || [];
+	var result, ua, test, cat_o = feature_tests[cat], feature = cat_o && cat_o[name];
+	if (!feature) {} else {
+		result = feature.result;
+		if (Y.Lang.isUndefined(result)) {
+			ua = feature.ua;
+			if (ua) {
+				result = Y.UA[ua];
+			}
+			test = feature.test;
+			if (test && (!ua || result)) {
+				result = test.apply(Y, args);
+			}
+			feature.result = result;
+		}
+	}
+	return result;
+} };
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,5 @@
+ export const E = { test: function(cat, name, args) {
+-	args = args || [];
++	args ||= [];
+ 	var result, ua, test, cat_o = feature_tests[cat], feature = cat_o && cat_o[name];
+ 	return feature && (result = feature.result, Y.Lang.isUndefined(result) && ((ua = feature.ua) && (result = Y.UA[ua]), (test = feature.test) && (!ua || result) && (result = test.apply(Y, args)), feature.result = result)), result;
+ } };
+
+```
+
 ## `swc/issues/11645/child-scope-reassign-merge`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `1 iteration`
@@ -1202,48 +1232,118 @@ console.log(events.join(','));
 
 ```
 
-## `swc/projects/backbone/16`
+## `swc/collapse-vars/cascade-statement/execution`
 
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 499 vs reference 504 (no whitespaces: -5, formatted: -7)
+- tags: `join vars`
+- size: oxc 726 vs reference 732 (no whitespaces: -6, formatted: -5)
 
 ```js
-export const obj = { remove: function(models, options) {
-	var singular = !_.isArray(models);
-	models = singular ? [models] : _.clone(models);
-	options || (options = {});
-	var i, l, index, model;
-	for (i = 0, l = models.length; i < l; i++) {
-		model = models[i] = this.get(models[i]);
-		if (!model) continue;
-		delete this._byId[model.id];
-		delete this._byId[model.cid];
-		index = this.indexOf(model);
-		this.models.splice(index, 1);
-		this.length--;
-		if (!options.silent) {
-			options.index = index;
-			model.trigger('remove', model, this, options);
-		}
-		this._removeReference(model);
+function conditional(a, b) {
+	var c;
+	try {
+		if (a) return c = b, c || a;
+		else c = b, c(c === b);
+	} finally {
+		console.log('assigned', c === b);
 	}
-	return singular ? models[0] : models;
-} };
+}
+console.log(conditional(true, 0));
+console.log(conditional(true, 7));
+conditional(false, function(assigned) {
+	'use strict';
+	console.log('call', this === undefined, assigned);
+});
+function loops() {
+	var a = 0, b = 1, c;
+	while (a < 6) {
+		c = b, a = c + b;
+		console.log('while', a, c);
+		b++;
+	}
+	try {
+		do {
+			throw c = a + b, c;
+		} while (c);
+	} catch (value) {
+		console.log('throw', value, c);
+	}
+	for (var i = 0; i < 3; i++) {
+		if (c = i, c && b) var c = (c = record(i), c);
+	}
+	console.log('for', c);
+}
+function record(value) {
+	console.log('body', value);
+	return value + 10;
+}
+loops();
+function callTarget(object) {
+	var c;
+	c = object.read, c(c === object.read);
+}
+callTarget({ read: function(assigned) {
+	'use strict';
+	console.log('receiver', this === undefined, assigned);
+} });
 
 ```
 
 ```diff
 --- reference
 +++ oxc
-@@ -1,5 +1,6 @@
- export const obj = { remove: function(models, options) {
--	var i, l, index, model, singular = !_.isArray(models);
--	for (models = singular ? [models] : _.clone(models), options || (options = {}), i = 0, l = models.length; i < l; i++) (model = models[i] = this.get(models[i])) && (delete this._byId[model.id], delete this._byId[model.cid], index = this.indexOf(model), this.models.splice(index, 1), this.length--, options.silent || (options.index = index, model.trigger('remove', model, this, options)), this._removeReference(model));
-+	var singular = !_.isArray(models);
-+	models = singular ? [models] : _.clone(models), options ||= {};
-+	for (var i = 0, l = models.length, index, model; i < l; i++) model = models[i] = this.get(models[i]), model && (delete this._byId[model.id], delete this._byId[model.cid], index = this.indexOf(model), this.models.splice(index, 1), this.length--, options.silent || (options.index = index, model.trigger('remove', model, this, options)), this._removeReference(model));
- 	return singular ? models[0] : models;
- } };
+@@ -2,27 +2,28 @@
+ 	var c;
+ 	try {
+ 		if (a) return (c = b) || a;
+-		else (c = b)(c === b);
++		else c = b, c(c === b);
+ 	} finally {
+ 		console.log('assigned', c === b);
+ 	}
+ }
+-console.log(conditional(true, 0));
+-console.log(conditional(true, 7));
+-conditional(false, function(assigned) {
++console.log(conditional(!0, 0));
++console.log(conditional(!0, 7));
++conditional(!1, function(assigned) {
+ 	'use strict';
+-	console.log('call', void 0 === this, assigned);
++	console.log('call', this === void 0, assigned);
+ });
+ function loops() {
+-	var c, a = 0, b = 1;
+-	while (a < 6) {
+-		console.log('while', a = (c = b) + b, c);
++	var a = 0, b = 1, c;
++	for (; a < 6;) {
++		c = b, a = c + b;
++		console.log('while', a, c);
+ 		b++;
+ 	}
+ 	try {
+-		do {
++		do
+ 			throw c = a + b;
+-		} while (c);
++		while (c);
+ 	} catch (value) {
+ 		console.log('throw', value, c);
+ 	}
+@@ -35,10 +36,10 @@
+ }
+ loops();
+ function callTarget(object) {
+-	var c;
+-	(c = object.read)(c === object.read);
++	var c = object.read;
++	c(c === object.read);
+ }
+ callTarget({ read: function(assigned) {
+ 	'use strict';
+-	console.log('receiver', void 0 === this, assigned);
++	console.log('receiver', this === void 0, assigned);
+ } });
 
 ```
 
@@ -1669,6 +1769,32 @@ foo({ bar: function bar(data, baz) {
 -	!(!(baz ? data.quxA : data.quxB) && !(baz ? data.corgeA : data.corgeB) && (baz ? data.get('waldo') : data.waldo)) ? (baz ? data.quxA : data.quxB) || (baz ? data.get('waldo') : data.waldo) || (baz ? !data.corgeA : !data.corgeB) || pass() : pass();
 +	(!(baz ? data.quxA : data.quxB) && !(baz ? data.corgeA : data.corgeB) && (baz ? data.get('waldo') : data.waldo) || !(baz ? data.quxA : data.quxB) && !(baz ? data.get('waldo') : data.waldo) && (baz ? data.corgeA : data.corgeB)) && pass();
  } });
+
+```
+
+## `swc/issues/5865`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 43 vs reference 50 (no whitespaces: -7, formatted: -12)
+
+```js
+v = ((a) => (b) => {
+	const n = a.map((t) => {
+		if (t) return ((e) => e.foo)(t);
+	});
+	return n;
+})(r);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,3 +1,3 @@
+ v = ((a) => (b) => a.map((t) => {
+-	if (t) return ((e) => e.foo)(t);
++	if (t) return t.foo;
+ }))(r);
 
 ```
 
@@ -2293,6 +2419,51 @@ export const obj = { set: function(key, val, options) {
 
 ```
 
+## `swc/projects/backbone/16`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 495 vs reference 504 (no whitespaces: -9, formatted: -12)
+
+```js
+export const obj = { remove: function(models, options) {
+	var singular = !_.isArray(models);
+	models = singular ? [models] : _.clone(models);
+	options || (options = {});
+	var i, l, index, model;
+	for (i = 0, l = models.length; i < l; i++) {
+		model = models[i] = this.get(models[i]);
+		if (!model) continue;
+		delete this._byId[model.id];
+		delete this._byId[model.cid];
+		index = this.indexOf(model);
+		this.models.splice(index, 1);
+		this.length--;
+		if (!options.silent) {
+			options.index = index;
+			model.trigger('remove', model, this, options);
+		}
+		this._removeReference(model);
+	}
+	return singular ? models[0] : models;
+} };
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,6 @@
+ export const obj = { remove: function(models, options) {
+-	var i, l, index, model, singular = !_.isArray(models);
+-	for (models = singular ? [models] : _.clone(models), options || (options = {}), i = 0, l = models.length; i < l; i++) (model = models[i] = this.get(models[i])) && (delete this._byId[model.id], delete this._byId[model.cid], index = this.indexOf(model), this.models.splice(index, 1), this.length--, options.silent || (options.index = index, model.trigger('remove', model, this, options)), this._removeReference(model));
++	var singular = !_.isArray(models);
++	models = singular ? [models] : _.clone(models), options ||= {};
++	for (var i = 0, l = models.length, index, model; i < l; i++) (model = models[i] = this.get(models[i])) && (delete this._byId[model.id], delete this._byId[model.cid], index = this.indexOf(model), this.models.splice(index, 1), this.length--, options.silent || (options.index = index, model.trigger('remove', model, this, options)), this._removeReference(model));
+ 	return singular ? models[0] : models;
+ } };
+
+```
+
 ## `swc/issues/9741_multiple_methods`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -2738,6 +2909,41 @@ __webpack_require__.l = function(url, done, key, chunkId) {
 
 ```
 
+## `swc/issues/6791/1`
+
+- tags: `mangle`, `mangle top level`, `keep function names`, `keep class names`, `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 76 vs reference 87 (no whitespaces: -11, formatted: -10)
+
+```js
+import { test } from 'test';
+var Test;
+(function(Test) {
+	Test['Hello'] = 'World!';
+})(Test || (Test = {}));
+test(Test['Hello']);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,6 +1,7 @@
+-var o;
+-import { test as l } from 'test';
+-!function(o) {
+-	o.Hello = 'World!';
+-}(o || (o = {}));
+-l(o.Hello);
++import { test as e } from 'test';
++var t;
++{
++	let e = t ||= {};
++	e.Hello = 'World!';
++}
++e(t.Hello);
+
+```
+
 ## `swc/simple/inline/5`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -2894,48 +3100,6 @@ function* values() {
 
 ```
 
-## `swc/issues/12226`
-
-- tags: `type:cjs`, `sequences`
-- size: oxc 357 vs reference 369 (no whitespaces: -12, formatted: -11)
-
-```js
-try {
-	console.log((console.log('sequence'), ((a) => 1)(missing)));
-} catch (error) {
-	console.log(error.name);
-}
-try {
-	console.log(((a) => 1)(missing));
-} catch (error) {
-	console.log(error.name);
-}
-const object = { get value() {
-	console.log('getter');
-	return 1;
-} };
-console.log((console.log('member'), ((a) => 1)(object.value)));
-console.log((console.log('no-argument'), (() => 2)()));
-console.log((console.log('primitive'), ((a) => a)(3)));
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -8,7 +8,6 @@
- } catch (error) {
- 	console.log(error.name);
- }
--const object = { get value() {
-+console.log((console.log('member'), ((a) => 1)({ get value() {
- 	return console.log('getter'), 1;
--} };
--console.log((console.log('member'), ((a) => 1)(object.value))), console.log((console.log('no-argument'), 2)), console.log((console.log('primitive'), 3));
-+} }.value))), console.log((console.log('no-argument'), 2)), console.log((console.log('primitive'), ((a) => a)(3)));
-
-```
-
 ## `swc/issues/6628`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -2986,87 +3150,6 @@ console.log((console.log('primitive'), ((a) => a)(3)));
  	Collector.usePlugin(CepRule, 'cep'), exports.Collector = Collector;
 -}();
 +})();
-
-```
-
-## `swc/issues/do-while-false-hoisted-bindings`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `2 iterations`
-- size: oxc 423 vs reference 435 (no whitespaces: -12, formatted: -12)
-
-```js
-var shared = 'outer';
-function directReadAfterBreak() {
-	do {
-		break;
-		var local = 'unreachable';
-	} while (false);
-	return local;
-}
-function shadowAfterContinue() {
-	do {
-		continue;
-		var shared = 'unreachable';
-	} while (false);
-	return shared;
-}
-function capturedBinding() {
-	var read = function() {
-		return shared;
-	};
-	do {
-		break;
-		var shared = 'unreachable';
-	} while (false);
-	return read;
-}
-console.log(directReadAfterBreak() === undefined);
-console.log(shadowAfterContinue() === undefined);
-console.log(capturedBinding()() === undefined);
-console.log(shared);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,16 +1,16 @@
- var shared = 'outer';
- function directReadAfterBreak() {
- 	do {
--		var local;
- 		break;
--	} while (false);
-+		var local;
-+	} while (0);
- 	return local;
- }
- function shadowAfterContinue() {
- 	do {
--		var shared;
- 		continue;
--	} while (false);
-+		var shared;
-+	} while (0);
- 	return shared;
- }
- function capturedBinding() {
-@@ -18,12 +18,9 @@
- 		return shared;
- 	};
- 	do {
--		var shared;
- 		break;
--	} while (false);
-+		var shared;
-+	} while (0);
- 	return read;
- }
--console.log(void 0 === directReadAfterBreak());
--console.log(void 0 === shadowAfterContinue());
--console.log(void 0 === capturedBinding()());
--console.log(shared);
-+console.log(directReadAfterBreak() === void 0), console.log(shadowAfterContinue() === void 0), console.log(capturedBinding()() === void 0), console.log(shared);
 
 ```
 
@@ -3402,83 +3485,54 @@ export function f() {
 
 ```
 
-## `swc/issues/12192`
+## `swc/issues/9610`
 
-- tags: `type:cjs`, `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 460 vs reference 475 (no whitespaces: -15, formatted: -2)
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `3 iterations`
+- size: oxc 164 vs reference 178 (no whitespaces: -14, formatted: -14)
 
 ```js
-try {
-	({} = null);
-	console.log('wrong: null');
-} catch (error) {
-	console.log(error.name);
+const defaultMessage = 'hello';
+function x(x) {
+	return x;
 }
-try {
-	({} = void 0);
-	console.log('wrong: undefined');
-} catch (error) {
-	console.log(error.name);
+function y(x, y, z) {
+	return x;
 }
-let property;
-try {
-	({property} = null);
-	console.log('wrong: nonempty pattern');
-} catch (error) {
-	console.log(error.name);
+;
+function abc(a) {
+	return x(a);
 }
-function requireObject(value) {
-	try {
-		({} = value);
-		console.log('wrong: unknown value');
-	} catch (error) {
-		console.log(error.name);
-	}
+function abc2(a, x, z = defaultMessage) {
+	return y(a);
 }
-requireObject(null);
-function sideEffect() {
-	console.log('side effect');
+export function example() {
+	return `${x(2)} ${y('2')} ${abc(3)} ${abc2('3')}`;
 }
-({} = (sideEffect(), {}));
-({} = []);
-({} = 0);
-({} = false);
-({} = '');
 
 ```
 
 ```diff
 --- reference
 +++ oxc
-@@ -1,4 +1,3 @@
--let property;
- try {
- 	({} = null), console.log('wrong: null');
- } catch (error) {
-@@ -9,19 +8,18 @@
- } catch (error) {
- 	console.log(error.name);
+@@ -1,15 +1,12 @@
+ function x(x) {
+ 	return x;
  }
-+let property;
- try {
- 	({property} = null), console.log('wrong: nonempty pattern');
- } catch (error) {
- 	console.log(error.name);
+-function y(x) {
++function y(x, y, z) {
+ 	return x;
+-}
+-function abc(a) {
+-	return x(a);
  }
--function requireObject(value) {
-+(function(value) {
- 	try {
- 		({} = value), console.log('wrong: unknown value');
- 	} catch (error) {
- 		console.log(error.name);
- 	}
--}
--function sideEffect() {
-+})(null), {} = (function() {
- 	console.log('side effect');
--}
--requireObject(null), sideEffect();
-+}(), {}), {} = [], {} = 0, {} = !1, {} = '';
+-function abc2(a) {
++function abc2(a, x, z = 'hello') {
+ 	return y(a);
+ }
+ export function example() {
+-	return `${x(2)} ${y('2')} ${abc(3)} ${abc2('3')}`;
++	return `${x(2)} ${y('2')} ${x(3)} ${abc2('3')}`;
+ }
 
 ```
 
@@ -3630,30 +3684,6 @@ var A, B, A1;
  	}, B1.Point = Point1;
 -}(B || (B = {}));
 +})(B ||= {});
-
-```
-
-## `swc/issues/8826`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 214 vs reference 230 (no whitespaces: -16, formatted: -22)
-
-```js
-export function createTypeChecker(host) {
-	return { getFlowTypeOfReference };
-	function getFlowTypeOfReference(reference, declaredType, initialType = declaredType, flowContainer, flowNode = ((_a2) => (_a2 = tryCast(reference, canHaveFlowNode)) == null ? void 0 : _a2.flowNode)()) {}
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,3 +1,3 @@
- export function createTypeChecker(host) {
--	return { getFlowTypeOfReference: function(reference, declaredType, initialType = declaredType, flowContainer, flowNode = ((_a2) => null == (_a2 = tryCast(reference, canHaveFlowNode)) ? void 0 : _a2.flowNode)()) {} };
-+	return { getFlowTypeOfReference: function(reference, declaredType, initialType = declaredType, flowContainer, flowNode = ((_a2) => (_a2 = tryCast(reference, canHaveFlowNode))?.flowNode)()) {} };
- }
 
 ```
 
@@ -4433,6 +4463,110 @@ export const E = { _sort: function() {
 
 ```
 
+## `swc/issues/7821`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 368 vs reference 393 (no whitespaces: -25, formatted: -18)
+
+```js
+var Blocks = {
+	Block1: function() {
+		return React.createElement(React.Fragment, null, '\'Block1xx\'');
+	},
+	Block2: function() {
+		return React.createElement(React.Fragment, null, '\'Block2xx\'');
+	},
+	Layout1: function() {
+		return RenderLayout(Blocks, ['Block1']);
+	}
+};
+function RenderLayout(Comps, items) {
+	return items.map(function(item) {
+		return Comps[item];
+	});
+}
+export function render() {
+	return React.createElement(Blocks.Layout1, null);
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -6,14 +6,13 @@
+ 		return React.createElement(React.Fragment, null, '\'Block2xx\'');
+ 	},
+ 	Layout1: function() {
+-		return RenderLayout(Blocks, ['Block1']);
++		return function(Comps, items) {
++			return items.map(function(item) {
++				return Comps[item];
++			});
++		}(Blocks, ['Block1']);
+ 	}
+ };
+-function RenderLayout(Comps, items) {
+-	return items.map(function(item) {
+-		return Comps[item];
+-	});
+-}
+ export function render() {
+ 	return React.createElement(Blocks.Layout1, null);
+ }
+
+```
+
+## `swc/issues/12303`
+
+- tags: `type:cjs`, `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 327 vs reference 353 (no whitespaces: -26, formatted: -33)
+
+```js
+function* spreadGenerator(name) {
+	console.log(name);
+	yield 1;
+}
+Boolean(...spreadGenerator('call spread'));
+new Boolean(...spreadGenerator('new spread'));
+function g() {
+	console.log('ordinary');
+	return 1;
+}
+Boolean(g());
+function* throwingGenerator() {
+	console.log('throwing');
+	throw new Error('spread throw');
+}
+try {
+	Boolean(...throwingGenerator());
+} catch (error) {
+	console.log(error.message);
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,13 +1,10 @@
+ function* spreadGenerator(name) {
+ 	console.log(name), yield 1;
+ }
+-function g() {
+-	return console.log('ordinary'), 1;
+-}
++Boolean(...spreadGenerator('call spread')), new Boolean(...spreadGenerator('new spread')), console.log('ordinary');
+ function* throwingGenerator() {
+ 	throw console.log('throwing'), Error('spread throw');
+ }
+-Boolean(...spreadGenerator('call spread')), new Boolean(...spreadGenerator('new spread')), g();
+ try {
+ 	Boolean(...throwingGenerator());
+ } catch (error) {
+
+```
+
 ## `swc/issues/do-while-false-terminal-jump/labels`
 
 - tags: `2 iterations`
@@ -4608,6 +4742,85 @@ try {
 
 ```
 
+## `swc/issues/12192`
+
+- tags: `type:cjs`, `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 446 vs reference 475 (no whitespaces: -29, formatted: -21)
+
+```js
+try {
+	({} = null);
+	console.log('wrong: null');
+} catch (error) {
+	console.log(error.name);
+}
+try {
+	({} = void 0);
+	console.log('wrong: undefined');
+} catch (error) {
+	console.log(error.name);
+}
+let property;
+try {
+	({property} = null);
+	console.log('wrong: nonempty pattern');
+} catch (error) {
+	console.log(error.name);
+}
+function requireObject(value) {
+	try {
+		({} = value);
+		console.log('wrong: unknown value');
+	} catch (error) {
+		console.log(error.name);
+	}
+}
+requireObject(null);
+function sideEffect() {
+	console.log('side effect');
+}
+({} = (sideEffect(), {}));
+({} = []);
+({} = 0);
+({} = false);
+({} = '');
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,4 +1,3 @@
+-let property;
+ try {
+ 	({} = null), console.log('wrong: null');
+ } catch (error) {
+@@ -9,19 +8,16 @@
+ } catch (error) {
+ 	console.log(error.name);
+ }
++let property;
+ try {
+ 	({property} = null), console.log('wrong: nonempty pattern');
+ } catch (error) {
+ 	console.log(error.name);
+ }
+-function requireObject(value) {
++(function(value) {
+ 	try {
+ 		({} = value), console.log('wrong: unknown value');
+ 	} catch (error) {
+ 		console.log(error.name);
+ 	}
+-}
+-function sideEffect() {
+-	console.log('side effect');
+-}
+-requireObject(null), sideEffect();
++})(null), {} = (console.log('side effect'), {}), {} = [], {} = 0, {} = !1, {} = '';
+
+```
+
 ## `swc/issues/10539`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -4738,96 +4951,27 @@ const values = [2, 3];
 
 ```
 
-## `swc/collapse-vars/cascade-statement/bailouts`
+## `swc/issues/8826`
 
-- tags: `join vars`
-- size: oxc 585 vs reference 617 (no whitespaces: -32, formatted: -44)
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 199 vs reference 230 (no whitespaces: -31, formatted: -43)
 
 ```js
-function barrier() {
-	var c = 0;
-	function read() {
-		console.log('before', c);
-		return 1;
-	}
-	return c = 2, read() + c;
+export function createTypeChecker(host) {
+	return { getFlowTypeOfReference };
+	function getFlowTypeOfReference(reference, declaredType, initialType = declaredType, flowContainer, flowNode = ((_a2) => (_a2 = tryCast(reference, canHaveFlowNode)) == null ? void 0 : _a2.flowNode)()) {}
 }
-console.log('barrier', barrier());
-function shortCircuit(flag) {
-	var c;
-	c = 3, flag && c;
-	console.log('short', c);
-}
-shortCircuit(false);
-function protectedBinding() {
-	const c = 0;
-	try {
-		return c = 1, c || 2;
-	} catch (error) {
-		console.log('const', error instanceof TypeError, c);
-	}
-}
-protectedBinding();
-function directEval() {
-	var c = 0;
-	c = 4, eval('console.log(\'eval\', c)');
-}
-directEval();
-function protectedCall(fn) {
-	var c;
-	c = fn, c();
-}
-protectedCall(function() {
-	console.log('protected call');
-});
-function argumentsValue() {
-	var c;
-	return c = arguments, c[0];
-}
-console.log('arguments', argumentsValue(5));
 
 ```
 
 ```diff
 --- reference
 +++ oxc
-@@ -1,16 +1,15 @@
- function barrier() {
- 	var c = 0;
--	function read() {
-+	return c = 2, function() {
- 		console.log('before', c);
- 		return 1;
--	}
--	return c = 2, read() + c;
-+	}() + c;
+@@ -1,3 +1,3 @@
+ export function createTypeChecker(host) {
+-	return { getFlowTypeOfReference: function(reference, declaredType, initialType = declaredType, flowContainer, flowNode = ((_a2) => null == (_a2 = tryCast(reference, canHaveFlowNode)) ? void 0 : _a2.flowNode)()) {} };
++	return { getFlowTypeOfReference: function(reference, declaredType, initialType = declaredType, flowContainer, flowNode = tryCast(reference, canHaveFlowNode)?.flowNode) {} };
  }
- console.log('barrier', barrier());
- function shortCircuit(flag) {
- 	console.log('short', 3);
- }
--shortCircuit(false);
-+shortCircuit(!1);
- function protectedBinding() {
- 	const c = 0;
- 	try {
-@@ -26,14 +25,12 @@
- }
- directEval();
- function protectedCall(fn) {
--	var c;
--	c = fn, c();
-+	fn();
- }
- protectedCall(function() {
- 	console.log('protected call');
- });
- function argumentsValue() {
--	var c;
--	return c = arguments, c[0];
-+	return arguments[0];
- }
- console.log('arguments', argumentsValue(5));
 
 ```
 
@@ -4925,6 +5069,185 @@ console.log(nested.flag.value);
 -nested['flag'].value++;
 +nested[KEY].value++;
  console.log(nested.flag.value);
+
+```
+
+## `swc/collapse-vars/cascade-statement/bailouts`
+
+- tags: `join vars`
+- size: oxc 584 vs reference 617 (no whitespaces: -33, formatted: -45)
+
+```js
+function barrier() {
+	var c = 0;
+	function read() {
+		console.log('before', c);
+		return 1;
+	}
+	return c = 2, read() + c;
+}
+console.log('barrier', barrier());
+function shortCircuit(flag) {
+	var c;
+	c = 3, flag && c;
+	console.log('short', c);
+}
+shortCircuit(false);
+function protectedBinding() {
+	const c = 0;
+	try {
+		return c = 1, c || 2;
+	} catch (error) {
+		console.log('const', error instanceof TypeError, c);
+	}
+}
+protectedBinding();
+function directEval() {
+	var c = 0;
+	c = 4, eval('console.log(\'eval\', c)');
+}
+directEval();
+function protectedCall(fn) {
+	var c;
+	c = fn, c();
+}
+protectedCall(function() {
+	console.log('protected call');
+});
+function argumentsValue() {
+	var c;
+	return c = arguments, c[0];
+}
+console.log('arguments', argumentsValue(5));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,20 +1,19 @@
+ function barrier() {
+ 	var c = 0;
+-	function read() {
++	return c = 2, function() {
+ 		console.log('before', c);
+ 		return 1;
+-	}
+-	return c = 2, read() + c;
++	}() + c;
+ }
+ console.log('barrier', barrier());
+ function shortCircuit(flag) {
+ 	console.log('short', 3);
+ }
+-shortCircuit(false);
++shortCircuit(!1);
+ function protectedBinding() {
+ 	const c = 0;
+ 	try {
+-		return c = 1, c || 2;
++		return (c = 1) || 2;
+ 	} catch (error) {
+ 		console.log('const', error instanceof TypeError, c);
+ 	}
+@@ -26,14 +25,12 @@
+ }
+ directEval();
+ function protectedCall(fn) {
+-	var c;
+-	c = fn, c();
++	fn();
+ }
+ protectedCall(function() {
+ 	console.log('protected call');
+ });
+ function argumentsValue() {
+-	var c;
+-	return c = arguments, c[0];
++	return arguments[0];
+ }
+ console.log('arguments', argumentsValue(5));
+
+```
+
+## `swc/issues/do-while-false-hoisted-bindings`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `2 iterations`
+- size: oxc 402 vs reference 435 (no whitespaces: -33, formatted: -54)
+
+```js
+var shared = 'outer';
+function directReadAfterBreak() {
+	do {
+		break;
+		var local = 'unreachable';
+	} while (false);
+	return local;
+}
+function shadowAfterContinue() {
+	do {
+		continue;
+		var shared = 'unreachable';
+	} while (false);
+	return shared;
+}
+function capturedBinding() {
+	var read = function() {
+		return shared;
+	};
+	do {
+		break;
+		var shared = 'unreachable';
+	} while (false);
+	return read;
+}
+console.log(directReadAfterBreak() === undefined);
+console.log(shadowAfterContinue() === undefined);
+console.log(capturedBinding()() === undefined);
+console.log(shared);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,29 +1,23 @@
+ var shared = 'outer';
+ function directReadAfterBreak() {
+-	do {
++	do
+ 		var local;
+-		break;
+-	} while (false);
++	while (0);
+ 	return local;
+ }
+ function shadowAfterContinue() {
+-	do {
++	do
+ 		var shared;
+-		continue;
+-	} while (false);
++	while (0);
+ 	return shared;
+ }
+ function capturedBinding() {
+ 	var read = function() {
+ 		return shared;
+ 	};
+-	do {
++	do
+ 		var shared;
+-		break;
+-	} while (false);
++	while (0);
+ 	return read;
+ }
+-console.log(void 0 === directReadAfterBreak());
+-console.log(void 0 === shadowAfterContinue());
+-console.log(void 0 === capturedBinding()());
+-console.log(shared);
++console.log(directReadAfterBreak() === void 0), console.log(shadowAfterContinue() === void 0), console.log(capturedBinding()() === void 0), console.log(shared);
 
 ```
 
@@ -5064,6 +5387,57 @@ export function allowInAnd(callback) {
  		this.prodParam.enter(flags | ParamKind.PARAM_IN);
  		try {
  			return callback();
+
+```
+
+## `swc/issues/12226`
+
+- tags: `type:cjs`, `sequences`
+- size: oxc 333 vs reference 369 (no whitespaces: -36, formatted: -48)
+
+```js
+try {
+	console.log((console.log('sequence'), ((a) => 1)(missing)));
+} catch (error) {
+	console.log(error.name);
+}
+try {
+	console.log(((a) => 1)(missing));
+} catch (error) {
+	console.log(error.name);
+}
+const object = { get value() {
+	console.log('getter');
+	return 1;
+} };
+console.log((console.log('member'), ((a) => 1)(object.value)));
+console.log((console.log('no-argument'), (() => 2)()));
+console.log((console.log('primitive'), ((a) => a)(3)));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,14 +1,13 @@
+ try {
+-	console.log((console.log('sequence'), ((a) => 1)(missing)));
++	console.log((console.log('sequence'), missing, 1));
+ } catch (error) {
+ 	console.log(error.name);
+ }
+ try {
+-	console.log(((a) => 1)(missing));
++	console.log((missing, 1));
+ } catch (error) {
+ 	console.log(error.name);
+ }
+-const object = { get value() {
++console.log((console.log('member'), { get value() {
+ 	return console.log('getter'), 1;
+-} };
+-console.log((console.log('member'), ((a) => 1)(object.value))), console.log((console.log('no-argument'), 2)), console.log((console.log('primitive'), 3));
++} }.value, 1)), console.log((console.log('no-argument'), 2)), console.log((console.log('primitive'), 3));
 
 ```
 
@@ -5209,78 +5583,6 @@ process.stdout.write(typeof ob + '\n');
 -const ob = (console?.error && function() {})?.bind();
 +const ob = console?.error?.bind(console);
  process.stdout.write(typeof ob + '\n');
-
-```
-
-## `swc/issues/react/hooks/3`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 916 vs reference 956 (no whitespaces: -40, formatted: -54)
-
-```js
-'use strict';
-__webpack_require__.d(__webpack_exports__, { Z: function() {
-	return EnvironmentsSelector;
-} });
-var router = __webpack_require__(86677);
-var index_esm = __webpack_require__(45205);
-var use_team = __webpack_require__(502);
-var fetch_api = __webpack_require__(78869);
-var authenticate = __webpack_require__(16966);
-var api_endpoints = __webpack_require__(96236);
-var qs = __webpack_require__(70326);
-function useProjectBranches(projectId, opts) {
-	var token = (0, authenticate.LP)();
-	var ref = (0, use_team.ZP)(), team = ref.team;
-	var teamId = team === null || team === void 0 ? void 0 : team.id;
-	return (0, index_esm.ZP)(projectId ? ''.concat(api_endpoints.Ms, '/git-branches').concat((0, qs.c)({
-		projectId,
-		teamId
-	})) : '', function(endpoint) {
-		return (0, fetch_api.Z)(endpoint, token, { throwOnHTTPError: true });
-	}, opts);
-}
-var use_project = __webpack_require__(76246);
-export function EnvironmentsSelector(param) {
-	var _query = (0, router.useRouter)().query, projectName = _query.project;
-	var ref = (0, use_project.useProject)(projectName), projectInfo = ref.data;
-	var ref1 = (0, use_team.ZP)(), teamSlug = ref1.teamSlug;
-	var projectId = projectInfo === null || projectInfo === void 0 ? void 0 : projectInfo.id;
-	var ref2 = useProjectBranches(projectId), branches = ref2.data;
-	return {};
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,14 +1,18 @@
--'use strict';
- __webpack_require__.d(__webpack_exports__, { Z: function() {
- 	return EnvironmentsSelector;
- } });
--var router = __webpack_require__(86677), index_esm = __webpack_require__(45205), use_team = __webpack_require__(502), fetch_api = __webpack_require__(78869), authenticate = __webpack_require__(16966), api_endpoints = __webpack_require__(96236), qs = __webpack_require__(70326), use_project = __webpack_require__(76246);
--export function EnvironmentsSelector(param) {
--	var projectId, token, team, teamId, projectName = (0, router.useRouter)().query.project, projectInfo = (0, use_project.useProject)(projectName).data;
--	return (0, use_team.ZP)().teamSlug, (projectId = null == projectInfo ? void 0 : projectInfo.id, token = (0, authenticate.LP)(), teamId = null == (team = (0, use_team.ZP)().team) ? void 0 : team.id, (0, index_esm.ZP)(projectId ? ''.concat(api_endpoints.Ms, '/git-branches').concat((0, qs.c)({
-+var router = __webpack_require__(86677), index_esm = __webpack_require__(45205), use_team = __webpack_require__(502), fetch_api = __webpack_require__(78869), authenticate = __webpack_require__(16966), api_endpoints = __webpack_require__(96236), qs = __webpack_require__(70326);
-+function useProjectBranches(projectId, opts) {
-+	var token = (0, authenticate.LP)(), teamId = (0, use_team.ZP)().team?.id;
-+	return (0, index_esm.ZP)(projectId ? `${api_endpoints.Ms}/git-branches${(0, qs.c)({
- 		projectId,
- 		teamId
--	})) : '', function(endpoint) {
-+	})}` : '', function(endpoint) {
- 		return (0, fetch_api.Z)(endpoint, token, { throwOnHTTPError: !0 });
--	}, void 0)).data, {};
-+	}, opts);
-+}
-+var use_project = __webpack_require__(76246);
-+export function EnvironmentsSelector(param) {
-+	var projectName = (0, router.useRouter)().query.project, projectInfo = (0, use_project.useProject)(projectName).data;
-+	return (0, use_team.ZP)().teamSlug, useProjectBranches(projectInfo?.id).data, {};
- }
 
 ```
 
@@ -5450,45 +5752,6 @@ console.log(f());
 
 ```
 
-## `swc/issues/vercel/004`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 469 vs reference 514 (no whitespaces: -45, formatted: -53)
-
-```js
-export function ItemsList() {
-	var _ref;
-	var _temp, _this, _ret;
-	_classCallCheck(this, ItemsList);
-	for (var _len = arguments.length, args = Array(_len), _key = 0; _key < _len; _key++) {
-		args[_key] = arguments[_key];
-	}
-	return _ret = (_temp = (_this = _possibleConstructorReturn(this, (_ref = ItemsList.__proto__ || Object.getPrototypeOf(ItemsList)).call.apply(_ref, [this].concat(args))), _this), _this.storeHighlightedItemReference = function(highlightedItem) {
-		_this.props.onHighlightedItemChange(highlightedItem === null ? null : highlightedItem.item);
-	}, _temp), _possibleConstructorReturn(_this, _ret);
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,7 +1,8 @@
- export function ItemsList() {
-+	var _ref, _temp, _this, _ret;
- 	_classCallCheck(this, ItemsList);
--	for (var _ref, _temp, _this, _len = arguments.length, args = Array(_len), _key = 0; _key < _len; _key++) args[_key] = arguments[_key];
--	return _temp = _this = _possibleConstructorReturn(this, (_ref = ItemsList.__proto__ || Object.getPrototypeOf(ItemsList)).call.apply(_ref, [this].concat(args))), _this.storeHighlightedItemReference = function(highlightedItem) {
--		_this.props.onHighlightedItemChange(null === highlightedItem ? null : highlightedItem.item);
--	}, _possibleConstructorReturn(_this, _temp);
-+	var args = [...arguments];
-+	return _ret = (_temp = (_this = _possibleConstructorReturn(this, (_ref = ItemsList.__proto__ || Object.getPrototypeOf(ItemsList)).call.apply(_ref, [this].concat(args))), _this), _this.storeHighlightedItemReference = function(highlightedItem) {
-+		_this.props.onHighlightedItemChange(highlightedItem === null ? null : highlightedItem.item);
-+	}, _temp), _possibleConstructorReturn(_this, _ret);
- }
-
-```
-
 ## `swc/issues/do-while-false-terminal-jump/skipped-scopes`
 
 - tags: `1 iteration`
@@ -5635,7 +5898,7 @@ console.log(preservedLabels());
 ## `swc/issues/murmur2/1`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 599 vs reference 648 (no whitespaces: -49, formatted: -47)
+- size: oxc 599 vs reference 648 (no whitespaces: -49, formatted: -48)
 
 ```js
 export default function murmur2(str) {
@@ -5687,95 +5950,8 @@ function isProcessableValue(value) {
 +		case 1: h ^= str.charCodeAt(i) & 255, h = (h & 65535) * 0x5bd1e995 + ((h >>> 16) * 59797 << 16);
  	}
 -	return h ^= h >>> 13, (((h = (65535 & h) * 0x5bd1e995 + ((h >>> 16) * 59797 << 16)) ^ h >>> 15) >>> 0).toString(36);
-+	return h ^= h >>> 13, h = (h & 65535) * 0x5bd1e995 + ((h >>> 16) * 59797 << 16), ((h ^ h >>> 15) >>> 0).toString(36);
++	return h ^= h >>> 13, (((h = (h & 65535) * 0x5bd1e995 + ((h >>> 16) * 59797 << 16)) ^ h >>> 15) >>> 0).toString(36);
  }
-
-```
-
-## `swc/issues/d3-color/1`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 1291 vs reference 1341 (no whitespaces: -50, formatted: -30)
-
-```js
-import define, { extend } from './define.js';
-import { Color, rgbConvert, Rgb, darker, brighter } from './color.js';
-import { deg2rad, rad2deg } from './math.js';
-var A = -.14861, B = +1.78277, C = -.29227, D = -.90649, E = +1.97294, ED = E * D, EB = E * B, BC_DA = B * C - D * A;
-function cubehelixConvert(o) {
-	if (o instanceof Cubehelix) return new Cubehelix(o.h, o.s, o.l, o.opacity);
-	if (!(o instanceof Rgb)) o = rgbConvert(o);
-	var r = o.r / 255, g = o.g / 255, b = o.b / 255, l = (BC_DA * b + ED * r - EB * g) / (BC_DA + ED - EB), bl = b - l, k = (E * (g - l) - C * bl) / D, s = Math.sqrt(k * k + bl * bl) / (E * l * (1 - l)), h = s ? Math.atan2(k, bl) * rad2deg - 120 : NaN;
-	return new Cubehelix(h < 0 ? h + 360 : h, s, l, o.opacity);
-}
-export default function cubehelix(h, s, l, opacity) {
-	return arguments.length === 1 ? cubehelixConvert(h) : new Cubehelix(h, s, l, opacity == null ? 1 : opacity);
-}
-export function Cubehelix(h, s, l, opacity) {
-	this.h = +h;
-	this.s = +s;
-	this.l = +l;
-	this.opacity = +opacity;
-}
-define(Cubehelix, cubehelix, extend(Color, {
-	brighter: function(k) {
-		k = k == null ? brighter : Math.pow(brighter, k);
-		return new Cubehelix(this.h, this.s, this.l * k, this.opacity);
-	},
-	darker: function(k) {
-		k = k == null ? darker : Math.pow(darker, k);
-		return new Cubehelix(this.h, this.s, this.l * k, this.opacity);
-	},
-	rgb: function() {
-		var h = isNaN(this.h) ? 0 : (this.h + 120) * deg2rad, l = +this.l, a = isNaN(this.s) ? 0 : this.s * l * (1 - l), cosh = Math.cos(h), sinh = Math.sin(h);
-		return new Rgb(255 * (l + a * (A * cosh + B * sinh)), 255 * (l + a * (C * cosh + D * sinh)), 255 * (l + a * (E * cosh)), this.opacity);
-	}
-}));
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,27 +1,28 @@
- import define, { extend } from './define.js';
- import { Color, rgbConvert, Rgb, darker, brighter } from './color.js';
- import { deg2rad, rad2deg } from './math.js';
--var BC_DA = -1.78277 * .29227 - .1347134789;
-+var A = -.14861, B = 1.78277, C = -.29227, D = -.90649, E = 1.97294, ED = E * D, EB = E * B, BC_DA = B * C - D * A;
-+function cubehelixConvert(o) {
-+	if (o instanceof Cubehelix) return new Cubehelix(o.h, o.s, o.l, o.opacity);
-+	o instanceof Rgb || (o = rgbConvert(o));
-+	var r = o.r / 255, g = o.g / 255, b = o.b / 255, l = (BC_DA * b + ED * r - EB * g) / (BC_DA + ED - EB), bl = b - l, k = (E * (g - l) - C * bl) / D, s = Math.sqrt(k * k + bl * bl) / (E * l * (1 - l)), h = s ? Math.atan2(k, bl) * rad2deg - 120 : NaN;
-+	return new Cubehelix(h < 0 ? h + 360 : h, s, l, o.opacity);
-+}
- export default function cubehelix(h, s, l, opacity) {
--	return 1 == arguments.length ? function(o) {
--		if (o instanceof Cubehelix) return new Cubehelix(o.h, o.s, o.l, o.opacity);
--		o instanceof Rgb || (o = rgbConvert(o));
--		var r = o.r / 255, g = o.g / 255, b = o.b / 255, l = (BC_DA * b + -1.7884503806 * r - 3.5172982438 * g) / (BC_DA + -1.7884503806 - 3.5172982438), bl = b - l, k = -((1.97294 * (g - l) - -.29227 * bl) / .90649), s = Math.sqrt(k * k + bl * bl) / (1.97294 * l * (1 - l)), h = s ? Math.atan2(k, bl) * rad2deg - 120 : 0 / 0;
--		return new Cubehelix(h < 0 ? h + 360 : h, s, l, o.opacity);
--	}(h) : new Cubehelix(h, s, l, null == opacity ? 1 : opacity);
-+	return arguments.length === 1 ? cubehelixConvert(h) : new Cubehelix(h, s, l, opacity ?? 1);
- }
- export function Cubehelix(h, s, l, opacity) {
- 	this.h = +h, this.s = +s, this.l = +l, this.opacity = +opacity;
- }
- define(Cubehelix, cubehelix, extend(Color, {
- 	brighter: function(k) {
--		return k = null == k ? brighter : Math.pow(brighter, k), new Cubehelix(this.h, this.s, this.l * k, this.opacity);
-+		return k = k == null ? brighter : brighter ** +k, new Cubehelix(this.h, this.s, this.l * k, this.opacity);
- 	},
- 	darker: function(k) {
--		return k = null == k ? darker : Math.pow(darker, k), new Cubehelix(this.h, this.s, this.l * k, this.opacity);
-+		return k = k == null ? darker : darker ** +k, new Cubehelix(this.h, this.s, this.l * k, this.opacity);
- 	},
- 	rgb: function() {
- 		var h = isNaN(this.h) ? 0 : (this.h + 120) * deg2rad, l = +this.l, a = isNaN(this.s) ? 0 : this.s * l * (1 - l), cosh = Math.cos(h), sinh = Math.sin(h);
--		return new Rgb(255 * (l + a * (-.14861 * cosh + 1.78277 * sinh)), 255 * (l + a * (-.29227 * cosh + -.90649 * sinh)), 255 * (l + 1.97294 * cosh * a), this.opacity);
-+		return new Rgb(255 * (l + a * (A * cosh + B * sinh)), 255 * (l + a * (C * cosh + D * sinh)), 255 * (l + E * cosh * a), this.opacity);
- 	}
- }));
 
 ```
 
@@ -6214,6 +6390,45 @@ console.log(nestedFunction());
 
 ```
 
+## `swc/issues/vercel/004`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 461 vs reference 514 (no whitespaces: -53, formatted: -62)
+
+```js
+export function ItemsList() {
+	var _ref;
+	var _temp, _this, _ret;
+	_classCallCheck(this, ItemsList);
+	for (var _len = arguments.length, args = Array(_len), _key = 0; _key < _len; _key++) {
+		args[_key] = arguments[_key];
+	}
+	return _ret = (_temp = (_this = _possibleConstructorReturn(this, (_ref = ItemsList.__proto__ || Object.getPrototypeOf(ItemsList)).call.apply(_ref, [this].concat(args))), _this), _this.storeHighlightedItemReference = function(highlightedItem) {
+		_this.props.onHighlightedItemChange(highlightedItem === null ? null : highlightedItem.item);
+	}, _temp), _possibleConstructorReturn(_this, _ret);
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,7 +1,8 @@
+ export function ItemsList() {
++	var _ref, _temp, _this, _ret;
+ 	_classCallCheck(this, ItemsList);
+-	for (var _ref, _temp, _this, _len = arguments.length, args = Array(_len), _key = 0; _key < _len; _key++) args[_key] = arguments[_key];
+-	return _temp = _this = _possibleConstructorReturn(this, (_ref = ItemsList.__proto__ || Object.getPrototypeOf(ItemsList)).call.apply(_ref, [this].concat(args))), _this.storeHighlightedItemReference = function(highlightedItem) {
+-		_this.props.onHighlightedItemChange(null === highlightedItem ? null : highlightedItem.item);
+-	}, _possibleConstructorReturn(_this, _temp);
++	var args = [...arguments];
++	return _ret = (_temp = _this = _possibleConstructorReturn(this, (_ref = ItemsList.__proto__ || Object.getPrototypeOf(ItemsList)).call.apply(_ref, [this].concat(args))), _this.storeHighlightedItemReference = function(highlightedItem) {
++		_this.props.onHighlightedItemChange(highlightedItem === null ? null : highlightedItem.item);
++	}, _temp), _possibleConstructorReturn(_this, _ret);
+ }
+
+```
+
 ## `swc/issues/number-radix-conversion`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `2 iterations`
@@ -6407,10 +6622,39 @@ printArray(Array(...[3], ...[4]));
 
 ```
 
+## `swc/projects/jquery/26`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 208 vs reference 278 (no whitespaces: -70, formatted: -80)
+
+```js
+export const obj = { clone: function(dataAndEvents, deepDataAndEvents) {
+	dataAndEvents = dataAndEvents == null ? false : dataAndEvents;
+	deepDataAndEvents = deepDataAndEvents == null ? dataAndEvents : deepDataAndEvents;
+	return this.map(function() {
+		return jQuery.clone(this, dataAndEvents, deepDataAndEvents);
+	});
+} };
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,5 @@
+ export const obj = { clone: function(dataAndEvents, deepDataAndEvents) {
+-	return dataAndEvents = null != dataAndEvents && dataAndEvents, deepDataAndEvents = null == deepDataAndEvents ? dataAndEvents : deepDataAndEvents, this.map(function() {
++	return dataAndEvents ??= !1, deepDataAndEvents ??= dataAndEvents, this.map(function() {
+ 		return jQuery.clone(this, dataAndEvents, deepDataAndEvents);
+ 	});
+ } };
+
+```
+
 ## `swc/issues/do-while-false-control-flow`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `2 iterations`
-- size: oxc 876 vs reference 942 (no whitespaces: -66, formatted: -102)
+- size: oxc 870 vs reference 942 (no whitespaces: -72, formatted: -115)
 
 ```js
 function unlabeledBreak() {
@@ -6475,7 +6719,7 @@ console.log('hoist after break', hoistAfterBreak());
 ```diff
 --- reference
 +++ oxc
-@@ -1,56 +1,44 @@
+@@ -1,56 +1,43 @@
  function unlabeledBreak() {
 -	var result = [];
 -	for (var i = 0; i < 2; i++) {
@@ -6533,12 +6777,12 @@ console.log('hoist after break', hoistAfterBreak());
  	return result.join(',');
  }
  function hoistAfterBreak() {
- 	do {
--		var hoisted;
- 		break;
+-	do {
++	do
+ 		var hoisted;
+-		break;
 -	} while (false);
-+		var hoisted;
-+	} while (0);
++	while (0);
  	return typeof hoisted;
  }
 -console.log('unlabeled break', unlabeledBreak());
@@ -6547,35 +6791,6 @@ console.log('hoist after break', hoistAfterBreak());
 -console.log('labeled continue', labeledContinue());
 -console.log('hoist after break', hoistAfterBreak());
 +console.log('unlabeled break', unlabeledBreak()), console.log('labeled break', labeledBreak()), console.log('unlabeled continue', unlabeledContinue()), console.log('labeled continue', labeledContinue()), console.log('hoist after break', hoistAfterBreak());
-
-```
-
-## `swc/projects/jquery/26`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
-- size: oxc 208 vs reference 278 (no whitespaces: -70, formatted: -80)
-
-```js
-export const obj = { clone: function(dataAndEvents, deepDataAndEvents) {
-	dataAndEvents = dataAndEvents == null ? false : dataAndEvents;
-	deepDataAndEvents = deepDataAndEvents == null ? dataAndEvents : deepDataAndEvents;
-	return this.map(function() {
-		return jQuery.clone(this, dataAndEvents, deepDataAndEvents);
-	});
-} };
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,5 +1,5 @@
- export const obj = { clone: function(dataAndEvents, deepDataAndEvents) {
--	return dataAndEvents = null != dataAndEvents && dataAndEvents, deepDataAndEvents = null == deepDataAndEvents ? dataAndEvents : deepDataAndEvents, this.map(function() {
-+	return dataAndEvents ??= !1, deepDataAndEvents ??= dataAndEvents, this.map(function() {
- 		return jQuery.clone(this, dataAndEvents, deepDataAndEvents);
- 	});
- } };
 
 ```
 
@@ -6799,6 +7014,160 @@ export const E = { _getTransaction: function(urls, options) {
 
 ```
 
+## `swc/issues/react/hooks/3`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 875 vs reference 956 (no whitespaces: -81, formatted: -88)
+
+```js
+'use strict';
+__webpack_require__.d(__webpack_exports__, { Z: function() {
+	return EnvironmentsSelector;
+} });
+var router = __webpack_require__(86677);
+var index_esm = __webpack_require__(45205);
+var use_team = __webpack_require__(502);
+var fetch_api = __webpack_require__(78869);
+var authenticate = __webpack_require__(16966);
+var api_endpoints = __webpack_require__(96236);
+var qs = __webpack_require__(70326);
+function useProjectBranches(projectId, opts) {
+	var token = (0, authenticate.LP)();
+	var ref = (0, use_team.ZP)(), team = ref.team;
+	var teamId = team === null || team === void 0 ? void 0 : team.id;
+	return (0, index_esm.ZP)(projectId ? ''.concat(api_endpoints.Ms, '/git-branches').concat((0, qs.c)({
+		projectId,
+		teamId
+	})) : '', function(endpoint) {
+		return (0, fetch_api.Z)(endpoint, token, { throwOnHTTPError: true });
+	}, opts);
+}
+var use_project = __webpack_require__(76246);
+export function EnvironmentsSelector(param) {
+	var _query = (0, router.useRouter)().query, projectName = _query.project;
+	var ref = (0, use_project.useProject)(projectName), projectInfo = ref.data;
+	var ref1 = (0, use_team.ZP)(), teamSlug = ref1.teamSlug;
+	var projectId = projectInfo === null || projectInfo === void 0 ? void 0 : projectInfo.id;
+	var ref2 = useProjectBranches(projectId), branches = ref2.data;
+	return {};
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,14 +1,16 @@
+-'use strict';
+ __webpack_require__.d(__webpack_exports__, { Z: function() {
+ 	return EnvironmentsSelector;
+ } });
+ var router = __webpack_require__(86677), index_esm = __webpack_require__(45205), use_team = __webpack_require__(502), fetch_api = __webpack_require__(78869), authenticate = __webpack_require__(16966), api_endpoints = __webpack_require__(96236), qs = __webpack_require__(70326), use_project = __webpack_require__(76246);
+ export function EnvironmentsSelector(param) {
+-	var projectId, token, team, teamId, projectName = (0, router.useRouter)().query.project, projectInfo = (0, use_project.useProject)(projectName).data;
+-	return (0, use_team.ZP)().teamSlug, (projectId = null == projectInfo ? void 0 : projectInfo.id, token = (0, authenticate.LP)(), teamId = null == (team = (0, use_team.ZP)().team) ? void 0 : team.id, (0, index_esm.ZP)(projectId ? ''.concat(api_endpoints.Ms, '/git-branches').concat((0, qs.c)({
+-		projectId,
+-		teamId
+-	})) : '', function(endpoint) {
+-		return (0, fetch_api.Z)(endpoint, token, { throwOnHTTPError: !0 });
+-	}, void 0)).data, {};
++	var projectName = (0, router.useRouter)().query.project, projectInfo = (0, use_project.useProject)(projectName).data;
++	return (0, use_team.ZP)().teamSlug, function(projectId, opts) {
++		var token = (0, authenticate.LP)(), teamId = (0, use_team.ZP)().team?.id;
++		return (0, index_esm.ZP)(projectId ? `${api_endpoints.Ms}/git-branches${(0, qs.c)({
++			projectId,
++			teamId
++		})}` : '', function(endpoint) {
++			return (0, fetch_api.Z)(endpoint, token, { throwOnHTTPError: !0 });
++		}, opts);
++	}(projectInfo?.id).data, {};
+ }
+
+```
+
+## `swc/issues/d3-color/1`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
+- size: oxc 1258 vs reference 1341 (no whitespaces: -83, formatted: -59)
+
+```js
+import define, { extend } from './define.js';
+import { Color, rgbConvert, Rgb, darker, brighter } from './color.js';
+import { deg2rad, rad2deg } from './math.js';
+var A = -.14861, B = +1.78277, C = -.29227, D = -.90649, E = +1.97294, ED = E * D, EB = E * B, BC_DA = B * C - D * A;
+function cubehelixConvert(o) {
+	if (o instanceof Cubehelix) return new Cubehelix(o.h, o.s, o.l, o.opacity);
+	if (!(o instanceof Rgb)) o = rgbConvert(o);
+	var r = o.r / 255, g = o.g / 255, b = o.b / 255, l = (BC_DA * b + ED * r - EB * g) / (BC_DA + ED - EB), bl = b - l, k = (E * (g - l) - C * bl) / D, s = Math.sqrt(k * k + bl * bl) / (E * l * (1 - l)), h = s ? Math.atan2(k, bl) * rad2deg - 120 : NaN;
+	return new Cubehelix(h < 0 ? h + 360 : h, s, l, o.opacity);
+}
+export default function cubehelix(h, s, l, opacity) {
+	return arguments.length === 1 ? cubehelixConvert(h) : new Cubehelix(h, s, l, opacity == null ? 1 : opacity);
+}
+export function Cubehelix(h, s, l, opacity) {
+	this.h = +h;
+	this.s = +s;
+	this.l = +l;
+	this.opacity = +opacity;
+}
+define(Cubehelix, cubehelix, extend(Color, {
+	brighter: function(k) {
+		k = k == null ? brighter : Math.pow(brighter, k);
+		return new Cubehelix(this.h, this.s, this.l * k, this.opacity);
+	},
+	darker: function(k) {
+		k = k == null ? darker : Math.pow(darker, k);
+		return new Cubehelix(this.h, this.s, this.l * k, this.opacity);
+	},
+	rgb: function() {
+		var h = isNaN(this.h) ? 0 : (this.h + 120) * deg2rad, l = +this.l, a = isNaN(this.s) ? 0 : this.s * l * (1 - l), cosh = Math.cos(h), sinh = Math.sin(h);
+		return new Rgb(255 * (l + a * (A * cosh + B * sinh)), 255 * (l + a * (C * cosh + D * sinh)), 255 * (l + a * (E * cosh)), this.opacity);
+	}
+}));
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,27 +1,27 @@
+ import define, { extend } from './define.js';
+ import { Color, rgbConvert, Rgb, darker, brighter } from './color.js';
+ import { deg2rad, rad2deg } from './math.js';
+-var BC_DA = -1.78277 * .29227 - .1347134789;
++var A = -.14861, B = 1.78277, C = -.29227, D = -.90649, E = 1.97294, ED = E * D, EB = E * B, BC_DA = B * C - D * A;
+ export default function cubehelix(h, s, l, opacity) {
+-	return 1 == arguments.length ? function(o) {
++	return arguments.length === 1 ? function(o) {
+ 		if (o instanceof Cubehelix) return new Cubehelix(o.h, o.s, o.l, o.opacity);
+ 		o instanceof Rgb || (o = rgbConvert(o));
+-		var r = o.r / 255, g = o.g / 255, b = o.b / 255, l = (BC_DA * b + -1.7884503806 * r - 3.5172982438 * g) / (BC_DA + -1.7884503806 - 3.5172982438), bl = b - l, k = -((1.97294 * (g - l) - -.29227 * bl) / .90649), s = Math.sqrt(k * k + bl * bl) / (1.97294 * l * (1 - l)), h = s ? Math.atan2(k, bl) * rad2deg - 120 : 0 / 0;
++		var r = o.r / 255, g = o.g / 255, b = o.b / 255, l = (BC_DA * b + ED * r - EB * g) / (BC_DA + ED - EB), bl = b - l, k = (E * (g - l) - C * bl) / D, s = Math.sqrt(k * k + bl * bl) / (E * l * (1 - l)), h = s ? Math.atan2(k, bl) * rad2deg - 120 : NaN;
+ 		return new Cubehelix(h < 0 ? h + 360 : h, s, l, o.opacity);
+-	}(h) : new Cubehelix(h, s, l, null == opacity ? 1 : opacity);
++	}(h) : new Cubehelix(h, s, l, opacity ?? 1);
+ }
+ export function Cubehelix(h, s, l, opacity) {
+ 	this.h = +h, this.s = +s, this.l = +l, this.opacity = +opacity;
+ }
+ define(Cubehelix, cubehelix, extend(Color, {
+ 	brighter: function(k) {
+-		return k = null == k ? brighter : Math.pow(brighter, k), new Cubehelix(this.h, this.s, this.l * k, this.opacity);
++		return k = k == null ? brighter : brighter ** +k, new Cubehelix(this.h, this.s, this.l * k, this.opacity);
+ 	},
+ 	darker: function(k) {
+-		return k = null == k ? darker : Math.pow(darker, k), new Cubehelix(this.h, this.s, this.l * k, this.opacity);
++		return k = k == null ? darker : darker ** +k, new Cubehelix(this.h, this.s, this.l * k, this.opacity);
+ 	},
+ 	rgb: function() {
+ 		var h = isNaN(this.h) ? 0 : (this.h + 120) * deg2rad, l = +this.l, a = isNaN(this.s) ? 0 : this.s * l * (1 - l), cosh = Math.cos(h), sinh = Math.sin(h);
+-		return new Rgb(255 * (l + a * (-.14861 * cosh + 1.78277 * sinh)), 255 * (l + a * (-.29227 * cosh + -.90649 * sinh)), 255 * (l + 1.97294 * cosh * a), this.opacity);
++		return new Rgb(255 * (l + a * (A * cosh + B * sinh)), 255 * (l + a * (C * cosh + D * sinh)), 255 * (l + E * cosh * a), this.opacity);
+ 	}
+ }));
+
+```
+
 ## `swc/issues/3256/2`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`
@@ -6852,191 +7221,6 @@ export default adler32;
 -});
 +};
 +export default adler32;
-
-```
-
-## `swc/issues/do-while-false-terminal-jump/simple`
-
-- tags: `1 iteration`
-- size: oxc 890 vs reference 1008 (no whitespaces: -118, formatted: -197)
-
-```js
-function simpleJumps() {
-	var events = [];
-	do {
-		events.push('break');
-		break;
-	} while (false);
-	events.push('after break');
-	do {
-		events.push('continue');
-		continue;
-	} while (0);
-	events.push('after continue');
-	do {
-		;
-		events.push('debugger');
-		debugger;
-		continue;
-	} while (!1);
-	return events.join('|');
-}
-function outerFor() {
-	var events = [];
-	for (var i = 0; i < 2; i++) {
-		do {
-			events.push('break' + i);
-			break;
-		} while (false);
-		events.push('first tail' + i);
-		do {
-			events.push('continue' + i);
-			continue;
-		} while (void 0);
-		events.push('second tail' + i);
-	}
-	return events.join('|');
-}
-function outerSwitch(value) {
-	var events = [];
-	switch (value) {
-		case 1:
-			do {
-				events.push('break');
-				break;
-			} while (false);
-			events.push('switch tail');
-			do {
-				events.push('continue');
-				continue;
-			} while (false);
-			events.push('case tail');
-			break;
-		default: events.push('wrong case');
-	}
-	return events.join('|');
-}
-function jumpOnly() {
-	do
-		break;
-	while (false);
-	do
-		continue;
-	while (false);
-	do {
-		break;
-	} while (false);
-	do {
-		continue;
-	} while (false);
-	return 'after empty loops';
-}
-console.log(simpleJumps());
-console.log(outerFor());
-console.log(outerSwitch(1));
-console.log(jumpOnly());
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,70 +1,58 @@
- function simpleJumps() {
- 	var events = [];
--	do {
-+	do
- 		events.push('break');
--		break;
--	} while (false);
-+	while (0);
- 	events.push('after break');
--	do {
-+	do
- 		events.push('continue');
--		continue;
--	} while (0);
-+	while (0);
- 	events.push('after continue');
- 	do {
- 		events.push('debugger');
- 		debugger;
--		continue;
--	} while (!1);
-+	} while (0);
- 	return events.join('|');
- }
- function outerFor() {
- 	var events = [];
- 	for (var i = 0; i < 2; i++) {
--		do {
-+		do
- 			events.push('break' + i);
--			break;
--		} while (false);
-+		while (0);
- 		events.push('first tail' + i);
--		do {
-+		do
- 			events.push('continue' + i);
--			continue;
--		} while (void 0);
-+		while (void 0);
- 		events.push('second tail' + i);
- 	}
- 	return events.join('|');
- }
- function outerSwitch(value) {
- 	var events = [];
--	switch (value) {
--		case 1:
--			do {
--				events.push('break');
--				break;
--			} while (false);
--			events.push('switch tail');
--			do {
--				events.push('continue');
--				continue;
--			} while (false);
--			events.push('case tail');
--			break;
--		default: events.push('wrong case');
--	}
-+	if (value === 1) {
-+		do
-+			events.push('break');
-+		while (0);
-+		events.push('switch tail');
-+		do
-+			events.push('continue');
-+		while (0);
-+		events.push('case tail');
-+	} else events.push('wrong case');
- 	return events.join('|');
- }
- function jumpOnly() {
- 	do
- 		break;
--	while (false);
-+	while (0);
- 	do
- 		continue;
--	while (false);
--	do {
--		break;
--	} while (false);
--	do {
--		continue;
--	} while (false);
-+	while (0);
-+	do;
-+	while (0);
-+	do;
-+	while (0);
- 	return 'after empty loops';
- }
- console.log(simpleJumps());
 
 ```
 
@@ -7236,6 +7420,193 @@ export function example() {
  function foo(a, b = 'hello') {
  	return a;
  }
+
+```
+
+## `swc/issues/do-while-false-terminal-jump/simple`
+
+- tags: `1 iteration`
+- size: oxc 875 vs reference 1008 (no whitespaces: -133, formatted: -216)
+
+```js
+function simpleJumps() {
+	var events = [];
+	do {
+		events.push('break');
+		break;
+	} while (false);
+	events.push('after break');
+	do {
+		events.push('continue');
+		continue;
+	} while (0);
+	events.push('after continue');
+	do {
+		;
+		events.push('debugger');
+		debugger;
+		continue;
+	} while (!1);
+	return events.join('|');
+}
+function outerFor() {
+	var events = [];
+	for (var i = 0; i < 2; i++) {
+		do {
+			events.push('break' + i);
+			break;
+		} while (false);
+		events.push('first tail' + i);
+		do {
+			events.push('continue' + i);
+			continue;
+		} while (void 0);
+		events.push('second tail' + i);
+	}
+	return events.join('|');
+}
+function outerSwitch(value) {
+	var events = [];
+	switch (value) {
+		case 1:
+			do {
+				events.push('break');
+				break;
+			} while (false);
+			events.push('switch tail');
+			do {
+				events.push('continue');
+				continue;
+			} while (false);
+			events.push('case tail');
+			break;
+		default: events.push('wrong case');
+	}
+	return events.join('|');
+}
+function jumpOnly() {
+	do
+		break;
+	while (false);
+	do
+		continue;
+	while (false);
+	do {
+		break;
+	} while (false);
+	do {
+		continue;
+	} while (false);
+	return 'after empty loops';
+}
+console.log(simpleJumps());
+console.log(outerFor());
+console.log(outerSwitch(1));
+console.log(jumpOnly());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,70 +1,56 @@
+ function simpleJumps() {
+ 	var events = [];
+-	do {
++	do
+ 		events.push('break');
+-		break;
+-	} while (false);
++	while (0);
+ 	events.push('after break');
+-	do {
++	do
+ 		events.push('continue');
+-		continue;
+-	} while (0);
++	while (0);
+ 	events.push('after continue');
+ 	do {
+ 		events.push('debugger');
+ 		debugger;
+-		continue;
+-	} while (!1);
++	} while (0);
+ 	return events.join('|');
+ }
+ function outerFor() {
+ 	var events = [];
+ 	for (var i = 0; i < 2; i++) {
+-		do {
++		do
+ 			events.push('break' + i);
+-			break;
+-		} while (false);
++		while (0);
+ 		events.push('first tail' + i);
+-		do {
++		do
+ 			events.push('continue' + i);
+-			continue;
+-		} while (void 0);
++		while (void 0);
+ 		events.push('second tail' + i);
+ 	}
+ 	return events.join('|');
+ }
+ function outerSwitch(value) {
+ 	var events = [];
+-	switch (value) {
+-		case 1:
+-			do {
+-				events.push('break');
+-				break;
+-			} while (false);
+-			events.push('switch tail');
+-			do {
+-				events.push('continue');
+-				continue;
+-			} while (false);
+-			events.push('case tail');
+-			break;
+-		default: events.push('wrong case');
+-	}
++	if (value === 1) {
++		do
++			events.push('break');
++		while (0);
++		events.push('switch tail');
++		do
++			events.push('continue');
++		while (0);
++		events.push('case tail');
++	} else events.push('wrong case');
+ 	return events.join('|');
+ }
+ function jumpOnly() {
+-	do
+-		break;
+-	while (false);
+-	do
+-		continue;
+-	while (false);
+-	do {
+-		break;
+-	} while (false);
+-	do {
+-		continue;
+-	} while (false);
++	do;
++	while (0);
++	do;
++	while (0);
++	do;
++	while (0);
++	do;
++	while (0);
+ 	return 'after empty loops';
+ }
+ console.log(simpleJumps());
 
 ```
 

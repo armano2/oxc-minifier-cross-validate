@@ -1,6 +1,6 @@
 # terser / not-idempotent — Not idempotent (re-compressing changes the output)
 
-Fixtures: 28
+Fixtures: 26
 
 [← terser](README.md) · [← all families](../README.md)
 
@@ -199,92 +199,6 @@ class Foo {
 +		a = 1e400;
  	}
  	console.log(a);
- })();
-
-```
-
-## `terser/functions/issue_2647_2`
-
-- tags: `join vars`, `remove unused`
-
-```js
-(function() {
-	function foo(x) {
-		return x.toUpperCase();
-	}
-	console.log((() => foo('pass'))());
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1 +1,6 @@
--console.log('pass'.toUpperCase());
-+(function() {
-+	function foo(x) {
-+		return x.toUpperCase();
-+	}
-+	console.log(foo('pass'));
-+})();
-
-```
-
-```diff
---- 1st-pass
-+++ 2nd-pass
-@@ -1,6 +1,5 @@
- (function() {
--	function foo(x) {
-+	console.log(function(x) {
- 		return x.toUpperCase();
--	}
--	console.log(foo('pass'));
-+	}('pass'));
- })();
-
-```
-
-## `terser/functions/issue_2647_3`
-
-- tags: `join vars`, `remove unused`
-
-```js
-(function() {
-	function foo(x) {
-		return x.toUpperCase();
-	}
-	console.log((() => foo('pass'))());
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1 +1,6 @@
--console.log('pass'.toUpperCase());
-+(function() {
-+	function foo(x) {
-+		return x.toUpperCase();
-+	}
-+	console.log(foo('pass'));
-+})();
-
-```
-
-```diff
---- 1st-pass
-+++ 2nd-pass
-@@ -1,6 +1,5 @@
- (function() {
--	function foo(x) {
-+	console.log(function(x) {
- 		return x.toUpperCase();
--	}
--	console.log(foo('pass'));
-+	}('pass'));
  })();
 
 ```

@@ -1,6 +1,6 @@
 # terser / differs — Output differs at equal length
 
-Fixtures: 101
+Fixtures: 100
 
 [← terser](README.md) · [← all families](../README.md)
 
@@ -927,6 +927,35 @@ export { y };
 @@ -1 +1 @@
 -({x: a = 1, y: y = 2 + b, z: z = 3 - c} = obj);
 +({x: a = 1, y = 2 + b, z = 3 - c} = obj);
+
+```
+
+## `terser/destructuring/issue_3205_5`
+
+- tags: `join vars`, `remove unused`, `4 iterations`
+
+```js
+(function() {
+	function f(g) {
+		var o = g, { a: x } = o;
+		console.log(x);
+	}
+	f({ a: 'PASS' });
+})();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,4 +1,4 @@
+-!(function(g) {
+-	var { a: x } = { a: 'PASS' };
++(function(g) {
++	var { a: x } = g;
+ 	console.log(x);
+-})();
++})({ a: 'PASS' });
 
 ```
 
@@ -2143,6 +2172,34 @@ export function foo(one, two) {
 
 ```
 
+## `terser/issue_2001/export_mangle_3`
+
+- tags: `mangle`, `mangle top level`, `keep function names`, `keep class names`, `join vars`, `remove unused`
+
+```js
+export class C {
+	go(one, two) {
+		var z = one;
+		return one - two + z;
+	}
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,5 @@
+ export class C {
+-	go(r, e) {
+-		return r - e + r;
++	go(e, t) {
++		return e - t + e;
+ 	}
+ }
+
+```
+
 ## `terser/issue_2001/export_mangle_5`
 
 - tags: `mangle`, `mangle top level`, `keep function names`, `keep class names`
@@ -2504,41 +2561,6 @@ console.log(c);
 
 ```
 
-## `terser/negate_iife/issue_1288_side_effects`
-
-- tags: `sequences`
-
-```js
-if (w);
-else {
-	(function f() {})();
-}
-if (!x) {
-	(function() {
-		x = {};
-	})();
-}
-if (y) (function() {})();
-else (function(z) {
-	return z;
-})(0);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,5 +1,3 @@
--w;
--x || (function() {
-+w, x || (function() {
- 	x = {};
--})();
--y;
-+})(), y;
-
-```
-
 ## `terser/new/call_with_unary_arguments`
 
 
@@ -2770,31 +2792,6 @@ new bar().d();
 
 ```
 
-## `terser/reduce_vars/duplicate_lambda_defun_name_1`
-
-- tags: `join vars`
-
-```js
-console.log((function f(a) {
-	function f() {}
-	return f.length;
-})());
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,3 +1,3 @@
--console.log(function f() {
--	return (function() {}).length;
--}());
-+console.log((function(a) {
-+	return function() {}.length;
-+})());
-
-```
-
 ## `terser/reduce_vars/inner_var_for_1`
 
 - tags: `join vars`
@@ -2828,6 +2825,42 @@ function f() {
  	}
 -	x(1, b, 3, d, e);
 +	x(a, b, c, d, e);
+ }
+
+```
+
+## `terser/reduce_vars/inner_var_for_in_1`
+
+- tags: `join vars`
+
+```js
+function f() {
+	var a = 1, b = 2;
+	for (b in (function() {
+		return x(a, b, c);
+	})()) {
+		var c = 3, d = 4;
+		x(a, b, c, d);
+	}
+	x(a, b, c, d);
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,8 +1,8 @@
+ function f() {
+ 	var a = 1, b = 2;
+-	for (b in x(1, b, c)) {
++	for (b in x(a, b, c)) {
+ 		var c = 3, d = 4;
+-		x(1, b, c, d);
++		x(a, b, c, d);
+ 	}
+-	x(1, b, c, d);
++	x(a, b, c, d);
  }
 
 ```
@@ -2983,28 +3016,6 @@ console.log(delete (f(), 0 / 0));
 
 ```
 
-## `terser/sequences/hoist_defun`
-
-- tags: `join vars`, `sequences`
-
-```js
-x();
-function f() {}
-y();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,2 +1,3 @@
-+x();
- function f() {}
--x(), y();
-+y();
-
-```
-
 ## `terser/sequences/lift_sequences_3`
 
 - tags: `sequences`
@@ -3022,30 +3033,6 @@ x = (foo(), bar(), baz()) ? 10 : 20;
 -var x, foo, bar, baz;
 -foo(), bar(), x = baz() ? 10 : 20;
 +var x = (foo(), bar(), baz() ? 10 : 20), foo, bar, baz;
-
-```
-
-## `terser/sequences/side_effects_cascade_1`
-
-- tags: `join vars`, `sequences`
-
-```js
-function f(a, b) {
-	a -= 42;
-	if (a < 0) a = 0;
-	b.a = a;
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,3 +1,3 @@
- function f(a, b) {
--	(a -= 42) < 0 && (a = 0), b.a = a;
-+	a -= 42, a < 0 && (a = 0), b.a = a;
- }
 
 ```
 

@@ -25,9 +25,9 @@ checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 
 [[package]]
 name = "autocfg"
-version = "1.5.1"
+version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "base64-simd"
@@ -274,9 +274,9 @@ checksum = "913a7d294ad056474749152107309fdee3ec17d2482d1ab70fdc61a81c64b9a3"
 
 [[package]]
 name = "itertools"
-version = "0.15.0"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b4baf93f58d4425749ca49a51c50ebab072c5df6994d08fed93541c331481dc"
+checksum = "de7aab33a5f321dcd218eee5771b2b5fab21fcc09c39b40b7e2adb8fd882bfe8"
 dependencies = [
  "either",
 ]
@@ -414,7 +414,7 @@ checksum = "1a80800c0488c3a21695ea981a54918fbb37abf04f4d0720c453632255e2ff0e"
 
 [[package]]
 name = "oxc"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "oxc_allocator",
  "oxc_ast",
@@ -446,7 +446,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_allocator"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "allocator-api2",
  "hashbrown",
@@ -456,7 +456,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_ast"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "bitflags",
  "oxc_allocator",
@@ -472,7 +472,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_ast_macros"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "phf",
  "proc-macro2",
@@ -482,7 +482,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_ast_visit"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "oxc_allocator",
  "oxc_ast",
@@ -492,7 +492,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_codegen"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "bitflags",
  "cow-utils",
@@ -512,7 +512,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_compat"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "cow-utils",
  "oxc-browserslist",
@@ -523,11 +523,11 @@ dependencies = [
 
 [[package]]
 name = "oxc_data_structures"
-version = "0.162.0"
+version = "0.163.0"
 
 [[package]]
 name = "oxc_diagnostics"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "bytecount",
  "cow-utils",
@@ -543,7 +543,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_ecmascript"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "cow-utils",
  "itoa",
@@ -565,7 +565,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_estree"
-version = "0.162.0"
+version = "0.163.0"
 
 [[package]]
 name = "oxc_index"
@@ -579,7 +579,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_mangler"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "itertools",
  "oxc_allocator",
@@ -596,8 +596,9 @@ dependencies = [
 
 [[package]]
 name = "oxc_minifier"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
+ "itoa",
  "lazy-regex",
  "oxc_allocator",
  "oxc_ast",
@@ -616,7 +617,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_parser"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "bitflags",
  "cow-utils",
@@ -639,7 +640,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_regular_expression"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "bitflags",
  "oxc_allocator",
@@ -655,12 +656,13 @@ dependencies = [
 
 [[package]]
 name = "oxc_semantic"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "itertools",
  "memchr",
  "oxc_allocator",
  "oxc_ast",
+ "oxc_ast_macros",
  "oxc_ast_visit",
  "oxc_data_structures",
  "oxc_diagnostics",
@@ -689,7 +691,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_span"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "oxc_allocator",
  "oxc_ast_macros",
@@ -698,7 +700,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_str"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "compact_str",
  "hashbrown",
@@ -710,7 +712,7 @@ dependencies = [
 
 [[package]]
 name = "oxc_syntax"
-version = "0.162.0"
+version = "0.163.0"
 dependencies = [
  "bitflags",
  "cow-utils",
@@ -943,9 +945,9 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
 name = "similar"
-version = "3.2.1"
+version = "3.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2f8bec09ae8fae0f4f265a4559a9334be3929d8504e9b536df0a41302bd1733"
+checksum = "2bfe70f49889649adf3570fc2c89c7c8a858f05539d5b5befe3707c66483f24e"
 dependencies = [
  "bstr",
 ]

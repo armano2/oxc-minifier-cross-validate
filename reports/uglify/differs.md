@@ -1,6 +1,6 @@
 # uglify / differs — Output differs at equal length
 
-Fixtures: 229
+Fixtures: 232
 
 [← uglify](README.md) · [← all families](../README.md)
 
@@ -156,6 +156,60 @@ console.log(((b) => Math.floor(b))(a));
  var a = 42;
 -console.log((() => Math.floor(a))());
 +console.log(((b) => Math.floor(b))(a));
+
+```
+
+## `uglify/arrows/drop_return`
+
+
+```js
+((a) => {
+	while (!console);
+	return console.log(a);
+})(42);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,4 +1,5 @@
+-((a) => {
+-	while (!console);
+-	console.log(a);
+-})(42);
++{
++	let a = 42;
++	for (; !console;);
++	console.log(42);
++}
+
+```
+
+## `uglify/arrows/issue_4476`
+
+
+```js
+(function(a, b) {
+	((a) => {
+		console.log(arguments[0], a);
+	})(b);
+})('foo', 'bar');
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,6 @@
+ (function(a, b) {
+-	((a) => {
++	{
++		let a = b;
+ 		console.log(arguments[0], a);
+-	})(b);
++	}
+ })('foo', 'bar');
 
 ```
 
@@ -442,74 +496,6 @@ try {
 +} catch {
  	console.log('PASS');
  }
-
-```
-
-## `uglify/classes/issue_5082_1`
-
-- tags: `join vars`, `remove unused`
-
-```js
-(function() {
-	class A {
-		p = console.log('PASS');
-		q() {}
-	}
-	class B {
-		static P = new A();
-	}
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -3,7 +3,7 @@
- 		p = console.log('PASS');
- 		q() {}
- 	}
--	(class {
--		static c = new A();
--	});
-+	class B {
-+		static P = new A();
-+	}
- })();
-
-```
-
-## `uglify/classes/issue_5082_2`
-
-- tags: `join vars`, `remove unused`, `2 iterations`
-
-```js
-(function() {
-	class A {
-		p = console.log('PASS');
-		q() {}
-	}
-	class B {
-		static P = new A();
-	}
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -3,7 +3,7 @@
- 		p = console.log('PASS');
- 		q() {}
- 	}
--	(class {
--		static c = new A();
--	});
-+	class B {
-+		static P = new A();
-+	}
- })();
 
 ```
 
@@ -2290,35 +2276,6 @@ console.log(b || 'PASS');
 
 ```
 
-## `uglify/drop-unused/cross_scope_assign_chain`
-
-- tags: `join vars`, `remove unused`
-
-```js
-var a, b = 0;
-(function() {
-	a = b;
-	a++;
-	while (b++);
-})();
-console.log(a ? 'PASS' : 'FAIL');
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -2,6 +2,6 @@
- (function() {
- 	a = b;
- 	a++;
--	while (b++);
-+	for (; b++;);
- })();
- console.log(a ? 'PASS' : 'FAIL');
-
-```
-
 ## `uglify/drop-unused/issue_3515_1`
 
 - tags: `join vars`, `remove unused`
@@ -2598,6 +2555,38 @@ console.log(6, typeof f, typeof g);
 
 ```
 
+## `uglify/functions/inline_return_binary`
+
+
+```js
+console.log(function() {
+	return function() {
+		while (console.log('foo'));
+		return 'bar';
+	}() || function() {
+		while (console.log('baz'));
+		return 'moo';
+	}();
+}());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,7 +1,7 @@
+ console.log(function() {
+-	while (console.log('foo'));
++	for (; console.log('foo'););
+ 	return 'bar';
+ }() || function() {
+-	while (console.log('baz'));
++	for (; console.log('baz'););
+ 	return 'moo';
+ }());
+
+```
+
 ## `uglify/functions/issue_2737_1`
 
 - tags: `join vars`, `remove unused`
@@ -2651,6 +2640,37 @@ console.log(a);
 +		b <<= this || 1, b.a = 'FAIL';
  	})();
  })(), console.log(a);
+
+```
+
+## `uglify/functions/issue_4155`
+
+- tags: `join vars`, `remove unused`
+
+```js
+(function() {
+	var a;
+	(function() {
+		console.log(a);
+	})(a);
+	var b = function() {};
+	b && console.log(typeof b);
+})();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,6 +1,6 @@
+ (function() {
+ 	var a;
+-	void console.log(a);
+-	function b() {}
++	console.log(a);
++	var b = function() {};
+ 	b && console.log(typeof b);
+ })();
 
 ```
 
@@ -2735,6 +2755,101 @@ function g() {
  function f() {
  	return g();
  }
+
+```
+
+## `uglify/functions/issue_5237`
+
+
+```js
+function f() {
+	(function() {
+		while (console.log(0 / 0));
+	})();
+	(function() {
+		var NaN = console && console.log(NaN);
+	})();
+}
+f();
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,5 +1,5 @@
+ function f() {
+-	while (console.log(NaN));
++	for (; console.log(NaN););
+ 	(function() {
+ 		var NaN = console && console.log(NaN);
+ 	})();
+
+```
+
+## `uglify/functions/issue_5264_1`
+
+- tags: `join vars`, `remove unused`
+
+```js
+console.log(function() {
+	function f(arguments) {
+		console.log(arguments);
+		(function() {
+			while (console.log('foo'));
+		})();
+	}
+	f('bar');
+	return arguments;
+}('baz')[0]);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,7 +1,7 @@
+ console.log(function() {
+ 	(function(arguments) {
+ 		console.log(arguments);
+-		while (console.log('foo'));
++		for (; console.log('foo'););
+ 	})('bar');
+ 	return arguments;
+ }('baz')[0]);
+
+```
+
+## `uglify/functions/issue_5264_2`
+
+- tags: `join vars`, `remove unused`
+
+```js
+console.log(function() {
+	function f(arguments) {
+		console.log(arguments);
+		(function() {
+			while (console.log('foo'));
+		})();
+	}
+	f('bar');
+	return arguments;
+}('baz')[0]);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,7 +1,7 @@
+ console.log(function() {
+ 	(function(arguments) {
+ 		console.log(arguments);
+-		while (console.log('foo'));
++		for (; console.log('foo'););
+ 	})('bar');
+ 	return arguments;
+ }('baz')[0]);
 
 ```
 
@@ -3115,6 +3230,31 @@ console.log(function f() {
 
 ```
 
+## `uglify/if_return/identical_returns_2`
+
+- tags: `sequences`
+
+```js
+console.log(function() {
+	if (console.log('foo')) while (console.log('FAIL'));
+	else return 'bar';
+	return 'bar';
+}());
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,4 +1,4 @@
+ console.log(function() {
+-	if (console.log('foo')) while (console.log('FAIL'));
++	if (console.log('foo')) for (; console.log('FAIL'););
+ 	return 'bar';
+ }());
+
+```
+
 ## `uglify/if_return/if_defns_return_1`
 
 - tags: `sequences`
@@ -3203,32 +3343,35 @@ function x() {
 
 ```
 
-## `uglify/if_return/issue_4374`
+## `uglify/if_return/issue_5589_2`
 
-- tags: `join vars`, `sequences`, `remove unused`
 
 ```js
-(function() {
-	console.log(f(console));
-	function f(a) {
-		if (console) return 0;
-		if (a) return 1;
-		return 0;
+function f(a) {
+	switch (console.log('foo')) {
+		case console.log('bar'):
+			if (a) return void console.log('baz');
+			return;
 	}
-})();
+}
+f();
+f(42);
 
 ```
 
 ```diff
 --- reference
 +++ oxc
-@@ -1,5 +1,5 @@
- (function() {
- 	console.log(function(a) {
--		return !console && a ? 1 : 0;
-+		return console ? 0 : +!!a;
- 	}(console));
- })();
+@@ -1,8 +1,6 @@
+ function f(a) {
+ 	switch (console.log('foo')) {
+-		case console.log('bar'):
+-			if (a) void console.log('baz');
+-			return;
++		case console.log('bar'): if (a) return void console.log('baz');
+ 	}
+ }
+ f();
 
 ```
 
@@ -3501,6 +3644,42 @@ function f(x) {
 
 ```
 
+## `uglify/issue-281/inner_var_for_in_1`
+
+- tags: `join vars`
+
+```js
+function f() {
+	var a = 1, b = 2;
+	for (b in (function() {
+		return x(a, b, c);
+	})()) {
+		var c = 3, d = 4;
+		x(a, b, c, d);
+	}
+	x(a, b, c, d);
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,8 +1,8 @@
+ function f() {
+ 	var a = 1, b = 2;
+-	for (b in x(1, b, c)) {
++	for (b in x(a, b, c)) {
+ 		var c = 3, d = 4;
+-		x(1, b, c, d);
++		x(a, b, c, d);
+ 	}
+-	x(1, b, c, d);
++	x(a, b, c, d);
+ }
+
+```
+
 ## `uglify/issue-44/issue_44_valid_ast_2`
 
 - tags: `remove unused`
@@ -3654,32 +3833,6 @@ console.log(function() {
 +	var o = { p: 3 };
 +	return o.q = /foo/, o.r = 'bar';
  }());
-
-```
-
-## `uglify/keep_fargs/function_argument_mangle`
-
-
-```js
-A = 'PASS';
-var a = A;
-(function(o) {
-	console.log(a);
-})('FAIL');
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,5 +1,5 @@
- A = 'PASS';
--var n = A;
-+var a = A;
- (function(o) {
--	console.log(n);
-+	console.log(a);
- })('FAIL');
 
 ```
 
@@ -5367,44 +5520,6 @@ function f() {
 
 ```
 
-## `uglify/reduce_vars/inner_var_for_in_1`
-
-- tags: `join vars`
-
-```js
-function f() {
-	var a = 1, b = 2;
-	for (b in (function() {
-		return x(a, b, c);
-	})()) {
-		var c = 3, d = 4;
-		x(a, b, c, d);
-	}
-	x(a, b, c, d);
-}
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,10 +1,10 @@
- function f() {
- 	var a = 1, b = 2;
- 	for (b in (function() {
--		return x(1, b, c);
-+		return x(a, b, c);
- 	})()) {
- 		var c = 3, d = 4;
--		x(1, b, c, d);
-+		x(a, b, c, d);
- 	}
--	x(1, b, c, d);
-+	x(a, b, c, d);
- }
-
-```
-
 ## `uglify/reduce_vars/issue_2774`
 
 - tags: `join vars`, `remove unused`
@@ -5532,68 +5647,6 @@ f('FAIL');
 +	for (; a += console.log(a = 0);) a = 0;
  }
  f('FAIL');
-
-```
-
-## `uglify/reduce_vars/issue_4188_1`
-
-- tags: `join vars`, `remove unused`
-
-```js
-(function() {
-	try {
-		while (A) var a = function() {}, b = a;
-	} catch (a) {
-		console.log(function() {
-			return typeof a;
-		}(), typeof b);
-	}
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,6 +1,6 @@
- (function() {
- 	try {
--		while (A) var a = function() {}, b = a;
-+		for (; A;) var a = function() {}, b = a;
- 	} catch (a) {
- 		console.log(function() {
- 			return typeof a;
-
-```
-
-## `uglify/reduce_vars/issue_4188_2`
-
-- tags: `join vars`, `remove unused`
-
-```js
-(function() {
-	try {
-		throw 42;
-	} catch (a) {
-		console.log(function() {
-			return typeof a;
-		}(), typeof b);
-	}
-	while (!console) var a = function() {}, b = a;
-})();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -6,5 +6,5 @@
- 			return typeof a;
- 		}(), typeof b);
- 	}
--	while (!console) var a = function() {}, b = a;
-+	for (; !console;) var a = function() {}, b = a;
- })();
 
 ```
 
@@ -5879,28 +5932,6 @@ console.log(a, b);
 +	var b = a[0];
 +	console.log(b);
  })(['PASS']);
-
-```
-
-## `uglify/sequences/hoist_defun`
-
-- tags: `join vars`, `sequences`
-
-```js
-x();
-function f() {}
-y();
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,2 +1,3 @@
-+x();
- function f() {}
--x(), y();
-+y();
 
 ```
 
@@ -6276,6 +6307,43 @@ switch (2) {
 
 ```
 
+## `uglify/switches/constant_switch_6`
+
+- tags: `sequences`
+
+```js
+OUT: {
+	foo();
+	switch (1) {
+		case 1:
+			x();
+			if (foo) break OUT;
+			y();
+		case 1 + 1:
+			bar();
+			break;
+		default: def();
+	}
+}
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,7 +1,4 @@
+ OUT: {
+-	foo();
+-	x();
+-	if (foo) break OUT;
+-	y();
+-	bar();
++	if (foo(), x(), foo) break OUT;
++	y(), bar();
+ }
+
+```
+
 ## `uglify/switches/drop_switch_8`
 
 - tags: `sequences`
@@ -6592,6 +6660,37 @@ for (let i = 0; i < 1; i++) console.log(i);
  let l = null;
 -for (let e = 0; e < 1; e++) console.log(e);
 +for (let i = 0; i < 1; i++) console.log(i);
+
+```
+
+## `uglify/yields/issue_5576`
+
+
+```js
+(async function* () {
+	try {
+		(function() {
+			while (console.log('foo'));
+		})();
+	} finally {
+		console.log('bar');
+	}
+})().next();
+console.log('baz');
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,6 +1,6 @@
+ (async function* () {
+ 	try {
+-		while (console.log('foo'));
++		for (; console.log('foo'););
+ 	} finally {
+ 		console.log('bar');
+ 	}
 
 ```
 

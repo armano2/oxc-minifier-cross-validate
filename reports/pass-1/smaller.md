@@ -1,6 +1,6 @@
 # pass-1 / smaller — Output shorter than expected (possible over-optimization / bug)
 
-Fixtures: 2
+Fixtures: 3
 
 [← pass-1](README.md) · [← all families](../README.md)
 
@@ -24,9 +24,55 @@ export function foo(i) {
  export function foo(i) {
 -	var a;
 -	return (a = i()).x() + a.y();
-+	var b = i();
-+	return b.x() + b.y();
++	var a = i();
++	return a.x() + a.y();
  }
+
+```
+
+## `pass-1/joda/1`
+
+- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `1 iteration`
+- size: oxc 311 vs reference 322 (no whitespaces: -11, formatted: -14)
+
+```js
+'use strict';
+(self['webpackChunk_N_E'] = self['webpackChunk_N_E'] || []).push([[715], { 
+/***/ 3266: 
+/***/ (function(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+	/* harmony export */ __webpack_require__.d(__webpack_exports__, { 
+	/* harmony export */ 'h': function() {
+		return LocalDate;
+	} });
+	var isInit = false;
+	function init() {
+		if (isInit) {
+			return;
+		}
+		isInit = true;
+	}
+	init();
+}) }]);
+
+```
+
+```diff
+--- reference
++++ oxc
+@@ -1,10 +1,10 @@
+ 'use strict';
+ (self.webpackChunk_N_E = self.webpackChunk_N_E || []).push([[715], { 
+-/***/ 3266: /***/ function(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
++/***/ 3266: (function(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+ 	/* harmony export */ __webpack_require__.d(__webpack_exports__, { 
+ 	/* harmony export */ h: function() {
+ 		return LocalDate;
+ 	} });
+ 	var isInit = !1;
+-	isInit || (isInit = !0);
+-} }]);
++	isInit ||= !0;
++}) }]);
 
 ```
 

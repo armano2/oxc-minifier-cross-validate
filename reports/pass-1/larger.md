@@ -1,56 +1,8 @@
 # pass-1 / larger — Output longer than expected (possible missing optimization)
 
-Fixtures: 9
+Fixtures: 8
 
 [← pass-1](README.md) · [← all families](../README.md)
-
-## `pass-1/joda/1`
-
-- tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `1 iteration`
-- size: oxc 327 vs reference 322 (no whitespaces: +5, formatted: +9)
-
-```js
-'use strict';
-(self['webpackChunk_N_E'] = self['webpackChunk_N_E'] || []).push([[715], { 
-/***/ 3266: 
-/***/ (function(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
-	/* harmony export */ __webpack_require__.d(__webpack_exports__, { 
-	/* harmony export */ 'h': function() {
-		return LocalDate;
-	} });
-	var isInit = false;
-	function init() {
-		if (isInit) {
-			return;
-		}
-		isInit = true;
-	}
-	init();
-}) }]);
-
-```
-
-```diff
---- reference
-+++ oxc
-@@ -1,10 +1,12 @@
- 'use strict';
- (self.webpackChunk_N_E = self.webpackChunk_N_E || []).push([[715], { 
--/***/ 3266: /***/ function(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
-+/***/ 3266: (function(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
- 	/* harmony export */ __webpack_require__.d(__webpack_exports__, { 
- 	/* harmony export */ h: function() {
- 		return LocalDate;
- 	} });
- 	var isInit = !1;
--	isInit || (isInit = !0);
--} }]);
-+	(function() {
-+		isInit ||= !0;
-+	})();
-+}) }]);
-
-```
 
 ## `pass-1/8`
 
@@ -102,7 +54,7 @@ console.log(foo, bar);
 ## `pass-1/joda/2`
 
 - tags: `drop debugger`, `join vars`, `sequences`, `remove unused`, `1 iteration`
-- size: oxc 277 vs reference 235 (no whitespaces: +42, formatted: +57)
+- size: oxc 261 vs reference 235 (no whitespaces: +26, formatted: +34)
 
 ```js
 'use strict';
@@ -121,14 +73,12 @@ console.log(foo, bar);
 ```diff
 --- reference
 +++ oxc
-@@ -3,4 +3,8 @@
+@@ -3,4 +3,6 @@
  	__webpack_require__.d(__webpack_exports__, { h: function() {
  		return LocalDate;
  	} });
 +	var isInit = !1;
-+	(function() {
-+		isInit ||= !0;
-+	})();
++	isInit ||= !0;
  } }]);
 
 ```
